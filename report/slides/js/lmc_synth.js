@@ -440,22 +440,24 @@
 
   // ================= comparison with LMC-Synth: Studies A and B, zero-shot on Ibirapuera and Bahia =================
   const RED = "#dc2626";
-  // relative MAE vs the 24-hour seasonal naive (geometric mean over a dataset's channels); null = pending
+  // relative MAE vs the 24-hour seasonal naive (geometric mean over a dataset's channels); null = pending.
+  // Per study: Ibirapuera, Bahia (2019, development) then ETTh1, ETTh2, Weather (held-out test splits).
   const ARMS = [
-    ["LMC-Synth", col.blue, [1.0175, 1.2390], [0.9584, 1.1800], "done"],
-    ["Ours", col.ours, [null, null], [null, null], "next, p = 0.50"],
-    ["Ours + equation head", col.ours, [null, null], [null, null], "needs the teacher"],
-    ["Ours + curriculum", col.ours, ["n/a", "n/a"], [null, null], "deferred"],
-    ["Ours + head + curriculum", col.ours, ["n/a", "n/a"], [null, null], "deferred"],
+    ["LMC-Synth", col.blue, ["1.0175", "1.2390", "1.080", "1.040", "1.041"], ["0.9584", "1.1800", "1.025", "0.985", "1.022"], "done"],
+    ["Ours", col.ours, ["0.9265", "1.1417", "0.975", "0.952", "0.965"], ["0.9364", "1.1529", "0.985", "0.966", "0.975"], "done"],
+    ["Ours + equation head", col.ours, [null, null, null, null, null], [null, null, null, null, null], "A training"],
+    ["Ours + curriculum", col.ours, Array(5).fill("n/a"), [null, null, null, null, null], "deferred"],
+    ["Ours + head + curriculum", col.ours, Array(5).fill("n/a"), [null, null, null, null, null], "deferred"],
   ];
+  const DATASETS = ["Ibirapuera", "Bahia", "ETTh1", "ETTh2", "Weather"];
   function compare(ctx, p) {
     // top strip: preliminary choice -> two studies -> zero-shot real data
     const A = (a, b) => ease(seg(p, a, b));
     const strip = [
       [20, 250, "① Preliminary", "KernelSynth share p = 0.25 or 0.50", "done: p = 0.50 selected"],
-      [290, 290, "② Study A · equal exposure", "445,433 updates, corpus on disk", "secondary"],
-      [600, 290, "③ Study B · equal time", "10 h, generation inside the clock", "principal"],
-      [910, 270, "Zero-shot, real data", "Ibirapuera (5 ch) · Bahia (4 ch), 2019", "96 → 96 hours"],
+      [290, 290, "② Study A · equal exposure", "offline: corpus made first, 445,433 updates", "secondary · ours = the p = 0.50 run"],
+      [600, 290, "③ Study B · equal time", "on the fly: generated while training, 10 h", "principal"],
+      [910, 270, "Zero-shot, real data", "Ibirapuera, Bahia · ETT, Weather", "96 → 96 hours"],
     ];
     strip.forEach((s, i) => {
       ctx.globalAlpha = A(i * 0.08, i * 0.08 + 0.2);
@@ -468,50 +470,48 @@
     });
 
     // table: relative MAE per study and dataset
-    const x0 = 20, y0 = 160, rowH = 40, cw = [250, 110, 110, 110, 110, 150];
+    const x0 = 20, y0 = 160, rowH = 44, armW = 222, cellW = 80, statusW = 150, tableW = armW + 10 * cellW + statusW;
+    const colX = (j) => x0 + armW + j * cellW;
     ctx.globalAlpha = A(0.35, 0.5);
-    text(ctx, "Study A", x0 + cw[0] + cw[1], y0 + 14, 14, col.teal, { align: "center", weight: 700 });
-    text(ctx, "Study B", x0 + cw[0] + cw[1] * 2 + cw[3], y0 + 14, 14, col.teal, { align: "center", weight: 700 });
-    ["Arm (same Chronos-2, random start)", "Ibirapuera", "Bahia", "Ibirapuera", "Bahia", "Status"].forEach((h, i) => {
-      const x = x0 + cw.slice(0, i).reduce((s, v) => s + v, 0);
-      text(ctx, h, i ? x + cw[i] / 2 : x + 8, y0 + 38, 14, col.ink, { align: i ? "center" : "left", weight: 700 });
+    ["Study A · equal exposure · offline", "Study B · equal time · on the fly"].forEach((h, k) => {
+      const xa = colX(k * 5), xb = colX(k * 5 + 5);
+      text(ctx, h, (xa + xb) / 2, y0 + 12, 14.5, col.teal, { align: "center", weight: 700 });
+      ctx.strokeStyle = col.teal; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(xa + 6, y0 + 20); ctx.lineTo(xb - 6, y0 + 20); ctx.stroke();
+      text(ctx, "dev. 2019", colX(k * 5) + cellW, y0 + 36, 11.5, col.muted, { align: "center" });
+      text(ctx, "held-out benchmarks", colX(k * 5 + 2) + 1.5 * cellW, y0 + 36, 11.5, col.muted, { align: "center" });
     });
+    text(ctx, "Arm", x0 + 8, y0 + 56, 14, col.ink, { weight: 700 });
+    for (let j = 0; j < 10; j++) text(ctx, DATASETS[j % 5], colX(j) + cellW / 2, y0 + 56, 13, col.ink, { align: "center", weight: 700 });
+    text(ctx, "Status", colX(10) + statusW / 2, y0 + 56, 14, col.ink, { align: "center", weight: 700 });
     ctx.strokeStyle = col.muted;
     ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(x0, y0 + 48); ctx.lineTo(x0 + 840, y0 + 48); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x0, y0 + 66); ctx.lineTo(x0 + tableW, y0 + 66); ctx.stroke();
     ctx.globalAlpha = 1;
     ARMS.forEach((r, k) => {
-      const y = y0 + 52 + k * rowH;
+      const y = y0 + 70 + k * rowH;
       ctx.globalAlpha = A(0.45 + k * 0.06, 0.6 + k * 0.06);
-      if (k % 2 === 0) { ctx.fillStyle = col.grey; ctx.fillRect(x0, y, 840, rowH); }
-      text(ctx, r[0], x0 + 8, y + 26, 16, r[1], { weight: 700 });
-      const cells = [...r[2], ...r[3]];
-      let x = x0 + cw[0];
-      cells.forEach((v, i) => {
-        const s = v === null ? "–" : typeof v === "number" ? v.toFixed(4) : v;
-        text(ctx, s, x + cw[i + 1] / 2, y + 26, v === null ? 20 : 16, v === null ? RED : typeof v === "number" ? col.ink : col.muted, { align: "center", weight: v === null ? 700 : 600 });
-        x += cw[i + 1];
+      if (k % 2 === 0) { ctx.fillStyle = col.grey; ctx.fillRect(x0, y, tableW, rowH); }
+      text(ctx, r[0], x0 + 8, y + 28, 16, r[1], { weight: 700 });
+      [...r[2], ...r[3]].forEach((v, j) => {
+        const s = v === null ? "–" : v;
+        const num = v !== null && v !== "n/a";
+        text(ctx, s, colX(j) + cellW / 2, y + 28, v === null ? 20 : 15, v === null ? RED : num ? col.ink : col.muted, { align: "center", weight: v === null ? 700 : 600 });
       });
-      text(ctx, r[4], x + cw[5] / 2, y + 26, 14, r[4] === "done" ? col.teal : col.muted, { align: "center", weight: 600 });
+      text(ctx, r[4], colX(10) + statusW / 2, y + 28, 13.5, r[4].includes("done") ? col.teal : col.muted, { align: "center", weight: 600 });
       ctx.globalAlpha = 1;
     });
+    // separator between the two studies
+    ctx.strokeStyle = col.line; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(colX(5), y0 + 26); ctx.lineTo(colX(5), y0 + 70 + ARMS.length * rowH); ctx.stroke();
     ctx.globalAlpha = A(0.75, 0.9);
-    text(ctx, "MAE relative to the 24-hour seasonal naive, geometric mean over the dataset's channels; below 1 beats it. Red dash: not run yet.", x0, y0 + 52 + ARMS.length * rowH + 22, 13.5, col.muted);
-    ctx.globalAlpha = 1;
-
-    // right-hand notes
-    ctx.globalAlpha = A(0.7, 1);
-    box(ctx, 880, 160, 300, 304, { fill: col.osoft, stroke: col.ours });
-    text(ctx, "What is compared", 898, 190, 18, col.ours, { weight: 700 });
-    ["Only synthetic data in training; the real series are never fitted.",
-      "Without a head: unmodified Chronos-2. With a head: plus a channel index.",
-      "Principal: ours vs LMC, and head vs no head, in Study B, per dataset.",
-      "2019 was inspected during development: exploratory, not confirmatory."].forEach((s, i) => wrap(ctx, s, 898, 222 + i * 60, 266, 19, 14.5, col.ink));
+    text(ctx, "MAE relative to the 24-hour seasonal naive, geometric mean over the dataset's channels; below 1 beats it. Red dash: not run yet.", x0, y0 + 70 + ARMS.length * rowH + 24, 13.5, col.muted);
+    text(ctx, "2019 (Ibirapuera 5 ch, Bahia 4 ch) was inspected to choose p: exploratory. ETTh1/ETTh2 (7 ch) and Weather (21 ch, hourly) were never inspected before.", x0, y0 + 70 + ARMS.length * rowH + 44, 13.5, col.muted);
     ctx.globalAlpha = 1;
   }
   Z.mount({
-    id: "evalplan", W, H, foot: "Design: report/english/chapters/experimental_design/foundation_prior_evaluation.tex. LMC rows: final checkpoints of the completed Study A and Study B runs, scripts/evaluate_lmc_checkpoints.py; 255 origins at Ibirapuera, 357 in Bahia.",
-    steps: [{ narr: "Our generator against LMC-Synth", sub: "same model, same budgets, zero-shot on two real systems", dur: 7000 }],
+    id: "evalplan", W, H, foot: "Design: report/english/chapters/experimental_design/foundation_prior_evaluation.tex. LMC rows: final checkpoints of the completed Study A and Study B runs, scripts/evaluate_lmc_checkpoints.py. Ours, Study A: the preliminary p = 0.50 run (same config and exposure), preliminary_hybrid_20261121.md. 255 origins at Ibirapuera, 357 in Bahia. ETTh1, ETTh2, Weather: usual test splits, 117, 117 and 70 daily origins, benchmark_datasets_zero_shot_20261122.md. Ours, Study B: prior_own_study_b_20261124.md, scripts/evaluate_real_2019.py.",
+    steps: [{ narr: "Our generator against LMC-Synth", sub: "same Chronos-2 from random weights, same budgets, zero-shot on five real datasets", dur: 7000 }],
     paint(ctx, step, p) { compare(ctx, p); },
   });
 })();

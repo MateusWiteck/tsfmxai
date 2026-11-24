@@ -642,200 +642,125 @@
   </div>
 </section>
 
+<!-- Methodology, Study A: equal exposure -->
+<section id="method-study-a">
+  <div class="canvas">
+    <div class="kicker">Methodology &middot; Study A &middot; equal exposure &middot; secondary <span class="pill" style="margin-left:10px;letter-spacing:0.06em">offline corpus</span></div>
+    <h2>Same windows, same updates: which data teaches more?</h2>
+    <div class="row" style="gap:14px;align-items:center;margin:6px 0 14px">
+      <div class="box accent" style="flex:1;font-size:0.56em"><b>&#9312; Offline: corpus generated first</b><br>a fixed sequence of batches on disk, before training; generation time measured apart</div>
+      <div style="font-size:0.8em;color:var(--muted)">&rarr;</div>
+      <div class="box" style="flex:1;font-size:0.56em"><b>&#9313; Chronos-2 from random weights</b><br>445,433 updates &times; 16 windows = 7,126,928 windows</div>
+      <div style="font-size:0.8em;color:var(--muted)">&rarr;</div>
+      <div class="box" style="flex:1;font-size:0.56em"><b>&#9314; Zero-shot on real data</b><br>final checkpoint; five real datasets, 96 &rarr; 96 h</div>
+    </div>
+    <div class="row" style="gap:18px">
+      <div class="box accent" style="flex:1;font-size:0.54em">
+        <b>Held equal</b>
+        <ul style="margin-top:6px">
+          <li>Window: 192 steps &times; 6 channels, 96 context + 96 forecast</li>
+          <li>Updates per phase: 346,996 + 98,437, same two-cycle learning rate</li>
+          <li>Batch of 16, optimizer, initialization, seed 2021</li>
+          <li>Unmodified Chronos-2 in arms without the head</li>
+        </ul>
+      </div>
+      <div class="box" style="flex:1;font-size:0.54em">
+        <b>Not equal, by design</b>
+        <ul style="margin-top:6px">
+          <li>LMC cuts windows from a finite bank and passes over it once</li>
+          <li>Ours draws a new six-channel system for every window</li>
+          <li>Generation cost is left out: this study ignores speed</li>
+          <li>A difference is not attributable to the mechanisms alone</li>
+        </ul>
+      </div>
+    </div>
+    <table style="font-size:0.54em;width:100%;margin:14px 0 0">
+      <thead><tr><th>Arm</th><th>Data</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>LMC-Synth</td><td>KernelSynth, then correlated LMC</td><td><b>done</b> &middot; 12.70 h</td></tr>
+        <tr><td class="ours"><b>Ours</b></td><td>AST systems + 50% KernelSynth channels (the p = 0.50 run)</td><td><b>done</b> &middot; 12.97 h</td></tr>
+        <tr><td class="ours"><b>Ours + equation head</b></td><td>same windows, plus teacher targets and channel index</td><td style="color:#dc2626"><b>training</b> (VM02)</td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:0.42em;margin-top:8px;color:var(--muted)">Design: report Section &ldquo;Synthetic generators as forecasting priors&rdquo;, paragraph Study A. Budget from the pinned TimePFN banks: 5,551,945 and 1,575,000 windows in full batches.</p>
+  </div>
+</section>
+
+<!-- Methodology, Study B: equal machine time -->
+<section id="method-study-b">
+  <div class="canvas">
+    <div class="kicker">Methodology &middot; Study B &middot; equal machine time &middot; principal <span class="pill ours" style="margin-left:10px;letter-spacing:0.06em">on the fly</span></div>
+    <h2>Same machine, ten hours: which pipeline forecasts better?</h2>
+    <div class="row" style="gap:14px;align-items:center;margin:6px 0 14px">
+      <div class="box" style="flex:1;font-size:0.56em"><b>&#9312; Cold start</b><br>random weights, no corpus on disk, empty cache, one RTX 4070 machine (VM03)</div>
+      <div style="font-size:0.8em;color:var(--muted)">&rarr;</div>
+      <div class="box ours" style="flex:1.4;font-size:0.56em"><b>&#9313; On the fly, 10 h clock</b><br>12 CPU workers generate while the GPU trains; generation, batch wait, updates and checkpoints all count</div>
+      <div style="font-size:0.8em;color:var(--muted)">&rarr;</div>
+      <div class="box" style="flex:1;font-size:0.56em"><b>&#9314; Zero-shot on real data</b><br>last update started before the deadline</div>
+    </div>
+    <div class="row" style="gap:18px">
+      <div class="box accent" style="flex:1;font-size:0.54em">
+        <b>Held equal</b>
+        <ul style="margin-top:6px">
+          <li>Machine, 10 h budget, arms run one after another</li>
+          <li>Learning rate indexed by elapsed time; phase split at 77.9% of the clock</li>
+          <li>Window, batch, optimizer and seed as in Study A</li>
+        </ul>
+      </div>
+      <div class="box" style="flex:1;font-size:0.54em">
+        <b>Measured, not matched</b>
+        <ul style="margin-top:6px">
+          <li>Updates and windows reached: faster generation, more data</li>
+          <li>LMC fills its bank on demand and may reuse it; ours draws new systems</li>
+          <li>Batch wait, throughput, GPU use, peak memory</li>
+          <li>Batch wait shows when generation cannot keep up</li>
+        </ul>
+      </div>
+    </div>
+    <table style="font-size:0.52em;width:100%;margin:14px 0 0">
+      <thead><tr><th>Arm</th><th>Change</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>LMC-Synth</td><td>reference</td><td><b>done</b> &middot; 299,991 updates</td></tr>
+        <tr><td class="ours"><b>Ours</b></td><td>generator only</td><td><b>done</b> &middot; 331,438 updates, batch wait 0.6% (LMC 11.8%)</td></tr>
+        <tr><td class="ours"><b>Ours + equation head</b></td><td>+ head and channel index</td><td style="color:#dc2626"><b>next</b> (VM03)</td></tr>
+        <tr><td class="ours">Ours + curriculum, ours + both</td><td>+ difficulty curriculum</td><td style="color:var(--muted)">deferred</td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:0.42em;margin-top:8px;color:var(--muted)">Principal contrasts: ours vs LMC and head vs no head, per dataset. Real data never selects checkpoints. Design: report Section &ldquo;Synthetic generators as forecasting priors&rdquo;, paragraph Study B.</p>
+  </div>
+</section>
+
 <!-- 14c. Planned comparison with LMC-Synth -->
 <section id="evalplan">
   <div class="canvas" style="height:660px">
-    <div class="crumb"><b>Comparison</b> &middot; this project's generator against LMC-Synth <span>&nbsp;&nbsp;LMC arms done; preliminary done, p = 0.50 selected; our arms pending</span></div>
+    <div class="crumb"><b>Comparison</b> &middot; this project's generator against LMC-Synth <span>&nbsp;&nbsp;LMC and our generator done in both studies; equation-head arms pending</span></div>
     <div class="zoom"></div>
   </div>
 </section>
 
-<!-- LMC baseline, Study A: fixed exposure -->
-<section id="lmc-study-a">
+<!-- New use of the generator: evaluating post-hoc explanations -->
+<section id="posthoc-xai" class="alt-use" data-background-color="#f3f0fc">
   <div class="canvas">
-    <div class="kicker">LMC baseline &middot; Study A &middot; completed</div>
-    <h2>Equal exposure: 445,433 updates</h2>
-    <p>Chronos-2 from random weights &middot; six channels &middot; 96 context + 96 forecast &middot; seed 2021</p>
-    <table style="font-size:0.70em;width:100%;margin:22px 0">
-      <thead><tr><th>Stage</th><th>Updates</th><th>Last synthetic validation loss</th><th>MAE</th></tr></thead>
+    <div class="alt-banner"><span class="alt-tag">Another use</span> Same generator code, no training: <b>known equations</b> become the answer key for <b>explanation methods</b></div>
+    <div class="kicker" style="color:#6d5bd0">Post-hoc explanations &middot; completed</div>
+    <h2>Do Chronos-2 explanations find the true inputs?</h2>
+    <p style="font-size:0.7em">We write the equation first, so the direct parents of the target are known (a lag, or a channel&ndash;lag pair) &middot; frozen amazon/chronos-2 &middot; one-step median &middot; 8 trajectories &times; 6 windows of 128 steps</p>
+    <table style="font-size:0.5em;width:100%;margin:10px 0">
+      <thead><tr><th>Scenario</th><th>Equation of the target</th><th>Parents k</th><th>Gradient</th><th>Gradient &times; input</th></tr></thead>
       <tbody>
-        <tr><td>Independent KernelSynth</td><td>346,996</td><td>6.9405</td><td>0.7078</td></tr>
-        <tr><td>Correlated LMC</td><td>98,437</td><td>7.2990</td><td>0.6239</td></tr>
+        <tr><td>Univariate, consecutive lags</td><td>X<sub>t</sub> = 0.035 (X<sub>t&minus;1</sub> + &hellip; + X<sub>t&minus;7</sub>) + &epsilon;</td><td>7</td><td><b>3.06</b></td><td>2.13</td></tr>
+        <tr><td>Univariate, sparse lags</td><td>X<sub>t</sub> = 0.035 &Sigma; X<sub>t&minus;&ell;</sub>, &ell; &isin; {1, 3, 6, 9, 11, 13, 16}</td><td>7</td><td><b>1.85</b></td><td>1.23</td></tr>
+        <tr><td>Multivariate, cross-channel</td><td>Y<sub>t</sub> = 0.45 A<sub>t&minus;1</sub> &minus; 0.35 B<sub>t&minus;4</sub> + &epsilon;</td><td>2</td><td><b>0.13</b></td><td>0.02</td></tr>
+        <tr><td>Multivariate, own + cross</td><td>Y<sub>t</sub> = 0.42 A<sub>t&minus;3</sub> + 0.12 Y<sub>t&minus;1</sub> + &epsilon;</td><td>2</td><td><b>0.40</b></td><td>0.31</td></tr>
       </tbody>
     </table>
-    <div class="row" style="gap:18px">
-      <div class="box" style="flex:1;font-size:0.65em"><b>7,126,928</b> windows exposed<br>One pass through full LMC batches</div>
-      <div class="box" style="flex:1;font-size:0.65em"><b>1.64 h</b> corpus preparation<br>Outside training clock</div>
-      <div class="box" style="flex:1;font-size:0.65em"><b>12.70 h</b> training<br>Batch wait: 24.5 s (0.054%)</div>
+    <p style="font-size:0.5em;margin:4px 0">Cells: mean number of true parents among the k inputs with the largest |attribution| (ties split evenly); in the multivariate case channel and lag must both match.</p>
+    <div class="row" style="gap:18px;margin-top:10px">
+      <div class="box alt" style="flex:1;font-size:0.56em"><b>Plain gradient wins in all four</b>, but finds at best ~3 of 7 lags and under half a parent across channels.</div>
+      <div class="box" style="flex:1;font-size:0.56em"><b>Mediation limit:</b> with B<sub>t</sub> = 0.8 A<sub>t&minus;1</sub> and Y<sub>t</sub> = 0.8 B<sub>t&minus;1</sub>, A<sub>t&minus;2</sub> moves Y by 0.64 yet is not a direct parent, so it earns no credit. Gradient: 0.33, 0.31, 0.12 parents as mediation grows.</div>
+      <div class="box" style="flex:1;font-size:0.56em"><b>What it measures:</b> agreement with the generator&rsquo;s equation, not fidelity to the model. Next: a reference for propagated effects, from interventions in the known generator.</div>
     </div>
-    <table style="font-size:0.58em;width:100%;margin:12px 0">
-      <thead><tr><th>Exploratory 2019 zero-shot</th><th>Origins</th><th>Relative MAE vs. seasonal naive</th><th>Improved channels</th></tr></thead>
-      <tbody><tr><td>Ibirapuera air quality</td><td>255</td><td><b>1.0175</b></td><td>3/5</td></tr>
-      <tr><td>Bahia electricity system</td><td>357</td><td><b>1.2390</b></td><td>1/4</td></tr></tbody>
-    </table>
-    <p style="font-size:0.49em">Synthetic validation used 64 examples per stage; correlated metrics were last measured at update 445,000, before the final checkpoint at 445,433. No held-out synthetic test was run.</p>
-    <p style="font-size:0.43em">Record: experiments/generator_model_evaluation/offline_experiments/prior_lmc_study_a_20261118.md &middot; RTX 4070, VM02 &middot; config SHA-256 b18e5a49&hellip;</p>
-  </div>
-</section>
-
-<!-- LMC baseline, Study B: fixed active time -->
-<section id="lmc-study-b">
-  <div class="canvas">
-    <div class="kicker">LMC baseline &middot; Study B &middot; completed</div>
-    <h2>Equal machine time: 10 hours</h2>
-    <p>Cold cache at start &middot; Chronos-2 from random weights &middot; six channels &middot; seed 2021</p>
-    <table style="font-size:0.70em;width:100%;margin:22px 0">
-      <thead><tr><th>Stage</th><th>Updates</th><th>Last synthetic validation loss</th><th>MAE</th></tr></thead>
-      <tbody>
-        <tr><td>Independent KernelSynth</td><td>241,898</td><td>6.3194</td><td>0.6876</td></tr>
-        <tr><td>Correlated LMC</td><td>58,093</td><td>7.2337</td><td>0.6215</td></tr>
-      </tbody>
-    </table>
-    <div class="row" style="gap:18px">
-      <div class="box" style="flex:1;font-size:0.65em"><b>299,991</b> updates<br>4,799,856 windows exposed</div>
-      <div class="box" style="flex:1;font-size:0.65em"><b>10.003 h</b> active time<br>Generation included</div>
-      <div class="box" style="flex:1;font-size:0.65em"><b>4,264 s</b> batch wait<br>11.84% of active time</div>
-    </div>
-    <table style="font-size:0.58em;width:100%;margin:12px 0">
-      <thead><tr><th>Exploratory 2019 zero-shot</th><th>Origins</th><th>Relative MAE vs. seasonal naive</th><th>Improved channels</th></tr></thead>
-      <tbody><tr><td>Ibirapuera air quality</td><td>255</td><td><b>0.9584</b></td><td>4/5</td></tr>
-      <tr><td>Bahia electricity system</td><td>357</td><td><b>1.1800</b></td><td>2/4</td></tr></tbody>
-    </table>
-    <p style="font-size:0.49em">Synthetic validation used 64 examples per stage; correlated metrics were last measured at update 297,500, before the final checkpoint at 299,991. Batch wait is not a direct GPU-stall measure.</p>
-    <p style="font-size:0.43em">Record: experiments/generator_model_evaluation/online_techniques/prior_lmc_study_b_20261118.md &middot; RTX 4070, VM03 &middot; config SHA-256 b18e5a49&hellip;</p>
-  </div>
-</section>
-
-<!-- Preliminary runs against LMC: absolute percentage error -->
-<section id="preliminary-vs-lmc">
-  <div class="canvas">
-    <div class="kicker">Preliminary &middot; our generator vs LMC-Synth &middot; same exposure</div>
-    <h2>8&ndash;9% lower absolute error, in 8 of 9 channels</h2>
-    <p>Chronos-2 from random weights, 445,433 updates, synthetic data only &middot; zero-shot on 2019 &middot; WAPE = total |error| / total |observed|</p>
-    <table style="font-size:0.56em;width:100%;margin:14px 0">
-      <thead><tr><th>Dataset</th><th>Channel</th><th>LMC, Study A</th><th>Ours, p = 0.25</th><th>Ours, p = 0.50</th><th>Error change, p = 0.50 vs LMC</th></tr></thead>
-      <tbody>
-        <tr><td>Ibirapuera</td><td>O<sub>3</sub></td><td>60.5%</td><td>55.0%</td><td><b>55.1%</b></td><td class="ours"><b>&minus;9.0%</b></td></tr>
-        <tr><td></td><td>NO</td><td>148.9%</td><td>149.0%</td><td><b>136.7%</b></td><td class="ours"><b>&minus;8.2%</b></td></tr>
-        <tr><td></td><td>NO<sub>2</sub></td><td>62.0%</td><td>55.8%</td><td><b>54.7%</b></td><td class="ours"><b>&minus;11.8%</b></td></tr>
-        <tr><td></td><td>CO</td><td>60.2%</td><td>57.7%</td><td><b>55.7%</b></td><td class="ours"><b>&minus;7.5%</b></td></tr>
-        <tr><td></td><td>PM<sub>2.5</sub></td><td>65.3%</td><td>61.1%</td><td><b>60.0%</b></td><td class="ours"><b>&minus;8.1%</b></td></tr>
-        <tr><td>Bahia</td><td>Demand</td><td>7.9%</td><td>6.7%</td><td><b>7.0%</b></td><td class="ours"><b>&minus;12.1%</b></td></tr>
-        <tr><td></td><td>Wind</td><td>44.2%</td><td>42.9%</td><td><b>42.8%</b></td><td class="ours"><b>&minus;3.0%</b></td></tr>
-        <tr><td></td><td>Solar</td><td><b>19.6%</b></td><td>22.5%</td><td>22.0%</td><td style="color:#dc2626"><b>+12.0%</b></td></tr>
-        <tr><td></td><td>Inflow</td><td>8.2%</td><td>6.4%</td><td><b>6.2%</b></td><td class="ours"><b>&minus;24.5%</b></td></tr>
-      </tbody>
-    </table>
-    <div class="row" style="gap:18px">
-      <div class="box ours" style="flex:1;font-size:0.6em"><b>Ibirapuera &minus;8.9%</b> &middot; <b>Bahia &minus;7.8%</b><br>geometric mean of the MAE ratios over each dataset's channels</div>
-      <div class="box" style="flex:1;font-size:0.6em"><b>Exploratory:</b> 2019 was inspected and chose p = 0.50; one seed, no interval. The prespecified contrasts are Studies A and B.</div>
-    </div>
-    <p style="font-size:0.45em;margin-top:10px">MAPE is undefined here (solar is zero at night). Record: experiments/generator_model_evaluation/offline_experiments/preliminary_hybrid_20261121.md &middot; report Table "WAPE of the preliminary candidates".</p>
-  </div>
-</section>
-
-<!-- Held-out multivariate benchmarks -->
-<section id="benchmarks-zero-shot">
-  <div class="canvas">
-    <div class="kicker">Held-out benchmarks &middot; never inspected before &middot; same checkpoints</div>
-    <h2>The advantage holds on ETTh1, ETTh2 and Weather</h2>
-    <p>Zero-shot on each benchmark's usual test split &middot; 96 h &rarr; 96 h, hourly &middot; MAE relative to the 24 h seasonal naive (below 1 beats it)</p>
-    <table style="font-size:0.6em;width:100%;margin:14px 0">
-      <thead><tr><th>Model</th><th>ETTh1 &middot; 7 channels</th><th>ETTh2 &middot; 7 channels</th><th>Weather &middot; 21 channels</th></tr></thead>
-      <tbody>
-        <tr><td>Persistence</td><td>1.321</td><td>1.066</td><td>1.031</td></tr>
-        <tr><td>LMC, Study A (same exposure)</td><td>1.080</td><td>1.040</td><td>1.041</td></tr>
-        <tr><td>LMC, Study B (10 h)</td><td>1.025</td><td>0.985</td><td>1.022</td></tr>
-        <tr><td>Ours, p = 0.25</td><td>0.984</td><td><b>0.950</b></td><td>0.967</td></tr>
-        <tr><td>Ours, p = 0.50 (selected)</td><td><b>0.975</b></td><td>0.952</td><td><b>0.965</b></td></tr>
-        <tr><td class="ours"><b>Error change, p = 0.50 vs LMC A</b></td><td class="ours"><b>&minus;9.7% &middot; 7/7 ch.</b></td><td class="ours"><b>&minus;8.4% &middot; 6/7 ch.</b></td><td class="ours"><b>&minus;7.3% &middot; 21/21 ch.</b></td></tr>
-      </tbody>
-    </table>
-    <div class="row" style="gap:18px">
-      <div class="box ours" style="flex:1;font-size:0.6em"><b>Out of sample:</b> these datasets played no part in choosing p; the 2019 pattern repeats.</div>
-      <div class="box" style="flex:1;font-size:0.6em"><b>21 channels</b> work although training used 6; the gain appears in every Weather variable.</div>
-      <div class="box" style="flex:1;font-size:0.6em"><b>Limits:</b> one seed, no interval; Weather averaged to hours, so not comparable with the 10-minute benchmark.</div>
-    </div>
-    <p style="font-size:0.45em;margin-top:10px">117, 117 and 70 daily origins. Record: experiments/generator_model_evaluation/offline_experiments/benchmark_datasets_zero_shot_20261122.md &middot; scripts/evaluate_benchmark_datasets.py</p>
-  </div>
-</section>
-
-<!-- Canonicalizer 30M: verified remote experiment -->
-<section id="canonicalizer-30m">
-  <div class="canvas">
-    <div class="kicker">Canonicalization · completed experiment</div>
-    <h2>30 million trees, six source series</h2>
-    <p>One equation per input · lags 1–16 · 96-dimensional encoder</p>
-    <table style="font-size:0.72em;width:100%;margin:24px 0">
-      <thead><tr><th>Model / metric</th><th>10M</th><th>30M</th></tr></thead>
-      <tbody>
-        <tr><td>Skeleton-only: exact skeleton</td><td>94.36%</td><td><b>97.88%</b></td></tr>
-        <tr><td>Joint: exact skeleton</td><td>95.41%</td><td>97.29%</td></tr>
-        <tr><td>Joint: skeleton + coefficients exact</td><td>4.45%</td><td>7.63%</td></tr>
-      </tbody>
-    </table>
-    <p style="font-size:0.68em">Both variants: best checkpoint at epoch 10; stopped at the epoch limit.<br>
-      5,998,787 test equations · 15.39 h total run · RTX 4070.</p>
-    <div class="box ours" style="font-size:0.65em;margin-top:18px">
-      Forecasting teacher: <b>skeleton-only</b>, without coefficient prediction.<br>
-      Different test-set sizes and more training updates: this is not an equal-compute comparison.
-    </div>
-    <div class="box" style="font-size:0.62em;margin-top:12px">
-      <b>Next teacher:</b> trained on the equations the forecasting generator executes (Shao&ndash;Wu, Jacobian, Heaps; up to 65 nodes; absolute channel indices), skeleton-only; now running on VM02.
-    </div>
-    <p style="font-size:0.48em;margin-top:18px">Verified record: experiments/canonicalization/07_train_30m_six_series.ipynb · training commit 10dc844</p>
-  </div>
-</section>
-
-<!-- Runs: done, running, next -->
-<section id="runs-status">
-  <div class="canvas">
-    <div class="kicker">Status &middot; 22 Nov 2026</div>
-    <h2>Runs: done, training, next</h2>
-    <table style="font-size:0.56em;width:100%;margin:14px 0">
-      <thead><tr><th>Run</th><th>Purpose</th><th>Model</th><th>Machine</th><th>Status</th></tr></thead>
-      <tbody>
-        <tr><td>Study A &middot; LMC</td><td>equal exposure, 445,433 updates</td><td>Chronos-2</td><td>VM02</td><td><b>done</b> &middot; 12.70 h</td></tr>
-        <tr><td>Study B &middot; LMC</td><td>equal time, 10 h</td><td>Chronos-2</td><td>VM03</td><td><b>done</b> &middot; 299,991 updates</td></tr>
-        <tr><td>Preliminary &middot; p = 0.25</td><td>choose the KernelSynth share</td><td>Chronos-2</td><td>VM02</td><td><b>done</b> &middot; 12.69 h &middot; 2019 score 1.0490</td></tr>
-        <tr><td>Preliminary &middot; p = 0.50</td><td>choose the KernelSynth share</td><td>Chronos-2</td><td>VM03</td><td><b>done</b> &middot; 12.97 h &middot; 2019 score 1.0285, <b class="ours">selected</b></td></tr>
-        <tr><td>Throughput test</td><td>project the next runs</td><td>both backbones</td><td>VM02, VM03</td><td><b>done</b> &middot; corpus ~4 h, 0.099 s/update</td></tr>
-        <tr><td>Six-series teacher</td><td>targets of the equation head</td><td>canonicalizer, skeleton-only</td><td>VM02</td><td><b class="ours">running</b> &middot; generating its corpus</td></tr>
-        <tr><td>Study A &middot; ours, ours + head</td><td>equal exposure</td><td>Chronos-2 (+ channel index)</td><td>to decide</td><td>p = 0.50; head after the teacher</td></tr>
-        <tr><td>Study B &middot; ours, ours + head</td><td>equal time, principal contrasts</td><td>Chronos-2 (+ channel index)</td><td>VM03, exclusive</td><td>p = 0.50; head after the teacher</td></tr>
-        <tr><td>Study B &middot; curriculum arms</td><td>secondary</td><td>Chronos-2 (+ channel index)</td><td>VM03</td><td>deferred</td></tr>
-      </tbody>
-    </table>
-    <div class="box ours" style="font-size:0.6em;margin-top:8px">
-      Arms without the equation head train the <b>unmodified Chronos-2</b>, like the completed LMC runs, which therefore stay the LMC arms of both studies.
-    </div>
-  </div>
-</section>
-
-<!-- Generation speedup -->
-<section id="generation-speedup">
-  <div class="canvas">
-    <div class="kicker">Engineering &middot; corpus generation</div>
-    <h2>4&times; faster, same data on any machine</h2>
-    <div class="row" style="gap:24px;align-items:stretch">
-      <div class="box" style="flex:1;font-size:0.6em"><b>Profile:</b> 70% of the time evaluating trees node by node; KernelSynth only 5%</div>
-      <div class="box" style="flex:1;font-size:0.6em"><b>① Compile each tree once</b> into one Python expression: same operations, same order, <b>bitwise identical</b> series</div>
-      <div class="box" style="flex:1;font-size:0.6em"><b>② One thread per worker</b> in BLAS/OpenMP: 12 workers had opened ~150 threads; 57&ndash;60% of the CPU went to the kernel</div>
-    </div>
-    <table style="font-size:0.6em;width:100%;margin:16px 0">
-      <thead><tr><th>Batches per second</th><th>Local, 8 workers (P25)</th><th>Remote VM, one process</th></tr></thead>
-      <tbody>
-        <tr><td>Original code</td><td>6.84 (1.00&times;)</td><td>0.96 (1.00&times;)</td></tr>
-        <tr><td>One thread per worker</td><td>6.68 (0.98&times;)</td><td>2.23 (2.32&times;)</td></tr>
-        <tr><td>Compiled trees</td><td>8.67 (1.27&times;)</td><td>1.01 (1.05&times;)</td></tr>
-        <tr><td><b>Both</b></td><td><b>9.68 (1.42&times;)</b></td><td><b>3.85 (4.01&times;)</b></td></tr>
-      </tbody>
-    </table>
-    <div class="row" style="gap:18px">
-      <div class="box ours" style="flex:1;font-size:0.6em"><b>Real preparations, resumed in place:</b> P25 9.8 &rarr; 32 batches/s (3.3&times;), P50 7.7 &rarr; 36 batches/s (4.7&times;)</div>
-      <div class="box" style="flex:1;font-size:0.6em"><b>Side effect fixed:</b> the BLAS thread count changed KernelSynth values (16% of values, up to 5%); the corpus depended on the core count</div>
-    </div>
-    <p style="font-size:0.45em;margin-top:10px">Single exploratory measurements, fixed order; the remote figures shared the machine with a running preparation. Commit 86b6844; report Section 9.3.1.</p>
+    <p style="font-size:0.43em;margin-top:10px">Forecast checked against the official pipeline; derivatives checked by finite differences. Records: experiments/chronos2_explainability/01&ndash;03 &middot; src/tsfmxai/explainability/forecast_gradients.py &middot; report section &ldquo;Using the generator to evaluate post-hoc explanations&rdquo; &middot; checkpoint 29ec3766 &middot; commit 6a48e77.</p>
   </div>
 </section>
 
