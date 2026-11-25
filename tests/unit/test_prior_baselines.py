@@ -385,3 +385,40 @@ def test_resumed_corpus_matches_uninterrupted_corpus(tmp_path):
                     assert np.array_equal(a[key], b[key], equal_nan=True)
     with pytest.raises(FileExistsError, match="complete"):
         prepare_corpus(protocol, "own", None, interrupted, resume=True)
+
+
+def test_balanced_skeleton_weight_schedule_points_and_continuity():
+    from tsfmxai.models.chronos2_equation import skeleton_weight
+    assert skeleton_weight(0.0, "balanced") == pytest.approx(345.6)
+    assert skeleton_weight(0.15, "balanced") == pytest.approx(345.6)
+    assert skeleton_weight(0.325, "balanced") == pytest.approx((345.6 + 34.56) / 2)
+    assert skeleton_weight(0.5, "balanced") == pytest.approx(34.56)
+    assert skeleton_weight(1.0, "balanced") == pytest.approx(34.56)
+    grid = [skeleton_weight(i / 1000, "balanced") for i in range(1001)]
+    assert all(a >= b for a, b in zip(grid, grid[1:]))
+    assert max(abs(a - b) for a, b in zip(grid, grid[1:])) < 2.0
+    with pytest.raises(ValueError):
+        skeleton_weight(0.2, "unknown")
+
+
+def test_skeleton_weight_schedule_is_logged_and_signed(tmp_path):
+    source = tiny_teacher(tmp_path)
+    protocol = PriorProtocol(**{**small_protocol(tmp_path).__dict__, "own_kernel_probability": .5,
+                                "backbone_channel_embedding": True})
+    corpus = tmp_path / "corpus"
+    prepare_corpus(protocol, "own", None, corpus, equation_head=True,
+                   teacher_source=str(source.parent))
+    result = run(protocol, "own", "controlled", None, tmp_path / "train", corpus=corpus,
+                 device="cpu", tiny=True, equation_head=True,
+                 teacher_source=str(source.parent), embedding_schedule="balanced")
+    assert result["signature"]["embedding_schedule"]["name"] == "balanced"
+    rows = [json.loads(line) for line in
+            (tmp_path / "train" / "telemetry.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert rows[0]["skeleton_weight"] == pytest.approx(345.6)
+    with pytest.raises(ValueError, match="either"):
+        run(protocol, "own", "controlled", None, tmp_path / "other", corpus=corpus,
+            device="cpu", tiny=True, equation_head=True, teacher_source=str(source.parent),
+            embedding_weight=2.0, embedding_schedule="balanced")
+    with pytest.raises(ValueError, match="requires the equation head"):
+        run(protocol, "own", "controlled", None, tmp_path / "plain", corpus=corpus,
+            device="cpu", tiny=True, embedding_schedule="balanced")

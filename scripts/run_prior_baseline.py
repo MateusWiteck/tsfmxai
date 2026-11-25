@@ -35,6 +35,8 @@ def main():
     parser.add_argument("--teacher-revision", help="Immutable Hugging Face commit SHA")
     parser.add_argument("--embedding-weight", type=float, default=1.0)
     parser.add_argument("--noise-weight", type=float, default=1.0)
+    parser.add_argument("--embedding-schedule", choices=("balanced",),
+                        help="skeleton-weight schedule over the run (replaces --embedding-weight)")
     args = parser.parse_args()
     protocol = PriorProtocol.read(args.config)
     if args.arm == "lmc" and args.upstream is None:
@@ -59,7 +61,8 @@ def main():
                      teacher_source=args.teacher_source,
                      teacher_revision=args.teacher_revision,
                      embedding_weight=args.embedding_weight,
-                     noise_weight=args.noise_weight)
+                     noise_weight=args.noise_weight,
+                     embedding_schedule=args.embedding_schedule)
     print(json.dumps(result, indent=2), flush=True)
 
 

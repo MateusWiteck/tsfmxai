@@ -34,6 +34,7 @@ from tsfmxai.generators.hybrid import HybridConfig
 from tsfmxai.generators.multiseries import MultiseriesConfig, NoiseConfig
 from tsfmxai.pipelines.chronos2_lmc import _inputs, _sync, evaluate, scratch_model
 from tsfmxai.pipelines.equation_targets import EquationTargetTeacher
+from tsfmxai.models.chronos2_equation import SKELETON_WEIGHT_SCHEDULES, skeleton_weight
 from tsfmxai.models.chronos2_equation import Chronos2EquationModel, equation_training_loss
 
 
@@ -533,8 +534,13 @@ def _reconcile_log(path, completed):
 
 def run(protocol, arm, study, upstream, output, *, corpus=None, resume=False,
         device="cuda", tiny=False, equation_head=False, teacher_source=None,
-        teacher_revision=None, embedding_weight=1.0, noise_weight=1.0):
-    """Run one arm. A checkpoint contains the complete optimizer/clock state."""
+        teacher_revision=None, embedding_weight=1.0, noise_weight=1.0,
+        embedding_schedule=None):
+    """Run one arm. A checkpoint contains the complete optimizer/clock state.
+
+    ``embedding_schedule`` names a skeleton-weight schedule over the run fraction
+    (see ``skeleton_weight``); it replaces the constant ``embedding_weight``.
+    """
     if arm not in ("lmc", "own") or study not in ("controlled", "time"):
         raise ValueError("arm must be lmc/own; study must be controlled/time")
     if equation_head and arm != "own":
@@ -545,6 +551,12 @@ def run(protocol, arm, study, upstream, output, *, corpus=None, resume=False,
         raise ValueError("The equation head requires backbone_channel_embedding=true")
     if min(embedding_weight, noise_weight) < 0:
         raise ValueError("Auxiliary loss weights must be nonnegative")
+    if embedding_schedule is not None:
+        if not equation_head:
+            raise ValueError("A skeleton-weight schedule requires the equation head")
+        if embedding_weight != 1.0:
+            raise ValueError("Use either embedding_weight or embedding_schedule, not both")
+        skeleton_weight(0.0, embedding_schedule)  # validates the name
     if device.startswith("cuda") and not torch.cuda.is_available():
         raise RuntimeError("CUDA is unavailable")
     if study == "controlled" and corpus is None:
@@ -568,6 +580,10 @@ def run(protocol, arm, study, upstream, output, *, corpus=None, resume=False,
                  "teacher_revision": teacher_revision if equation_head else None,
                  "embedding_weight": embedding_weight if equation_head else None,
                  "noise_weight": noise_weight if equation_head else None}
+    if embedding_schedule is not None:
+        # Only added when used, so earlier runs keep resumable signatures.
+        signature["embedding_schedule"] = {
+            "name": embedding_schedule, **SKELETON_WEIGHT_SCHEDULES[embedding_schedule]}
     environment = _environment(device, output)
     disk_free_at_start = shutil.disk_usage(output).free
     if study == "controlled":
@@ -659,6 +675,16 @@ def run(protocol, arm, study, upstream, output, *, corpus=None, resume=False,
     stage_names = ("independent", "correlated")
     interrupted = False
 
+    def run_fraction():
+        if study == "controlled":
+            return completed / protocol.controlled_updates
+        return elapsed() / limit
+
+    def current_embedding_weight():
+        if embedding_schedule is None:
+            return embedding_weight
+        return skeleton_weight(run_fraction(), embedding_schedule)
+
     def validate(name):
         folder = output / "validation_corpus" / name
         if not (folder / "complete").exists():
@@ -694,7 +720,7 @@ def run(protocol, arm, study, upstream, output, *, corpus=None, resume=False,
                                 -1, *batch[key].shape[2:]).to(device)
                         head_output = model(inputs)
                         _, terms = equation_training_loss(head_output, inputs,
-                                                          embedding_weight=embedding_weight,
+                                                          embedding_weight=current_embedding_weight(),
                                                           noise_weight=noise_weight)
                         # |sigma_hat / sigma - 1| is the same in standardized and
                         # original units, because both share the context scale.
@@ -708,6 +734,7 @@ def run(protocol, arm, study, upstream, output, *, corpus=None, resume=False,
                         pieces += 1
             metrics["skeleton_embedding_loss"] = skeleton_sum / pieces
             metrics["innovation_log_std_loss"] = noise_sum / pieces
+            metrics["skeleton_weight"] = current_embedding_weight()
             if relative_errors:
                 metrics["innovation_std_relative_error"] = float(torch.cat(relative_errors).mean())
             model.train()
@@ -784,6 +811,7 @@ def run(protocol, arm, study, upstream, output, *, corpus=None, resume=False,
                     group["betas"] = (beta1, .999)
                 optimizer.zero_grad(set_to_none=True)
                 loss = 0.0
+                step_embedding_weight = current_embedding_weight() if equation_head else None
                 for offset in range(0, protocol.batch_size, protocol.microbatch):
                     inputs = _inputs(batch, forecaster, device, offset,
                                      offset + protocol.microbatch)
@@ -794,7 +822,7 @@ def run(protocol, arm, study, upstream, output, *, corpus=None, resume=False,
                                 -1, *batch[key].shape[2:]).to(device, non_blocking=True)
                         result = model(inputs)
                         step_loss, _ = equation_training_loss(
-                            result, inputs, embedding_weight=embedding_weight,
+                            result, inputs, embedding_weight=step_embedding_weight,
                             noise_weight=noise_weight)
                     else:
                         result = model(**inputs)
@@ -812,6 +840,7 @@ def run(protocol, arm, study, upstream, output, *, corpus=None, resume=False,
                        "elapsed_seconds": elapsed(), "batch_wait_seconds": ready-waiting,
                        "lr": lr, "loss": loss, "windows_seen": completed * protocol.batch_size}
                 if equation_head:
+                    row["skeleton_weight"] = step_embedding_weight
                     row["skeleton_targets"] = int(batch["equation_target_mask"].sum())
                     row["noise_targets"] = int(batch["noise_mask"].sum())
                 if "channel_mask" in batch:

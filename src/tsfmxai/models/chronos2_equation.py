@@ -75,6 +75,32 @@ def context_scale(context, floor=1e-5):
     scale=variance.sqrt()
     return torch.where(scale==0,torch.full_like(scale,floor),scale)
 
+# Skeleton-loss weight schedules, as fractions tau of the run (updates in the
+# controlled study, active clock in the time study). "balanced" starts the
+# skeleton term at the order of the forecast loss: 7.2 (forecast loss in the
+# stable part of earlier head runs) / (2/96) (skeleton MSE of unit vectors with
+# cosine 0) = 345.6, holds it to tau = 0.15, decays it with a cosine to a tenth
+# by tau = 0.5, and keeps that tenth. See docs/research/equation_head_loss_proposal.md.
+SKELETON_WEIGHT_SCHEDULES = {
+    "balanced": {"start": 345.6, "end": 34.56, "hold": 0.15, "ramp_end": 0.5},
+}
+
+
+def skeleton_weight(tau, schedule):
+    """Weight of the skeleton term at run fraction ``tau`` for a named schedule."""
+    import math
+    if schedule not in SKELETON_WEIGHT_SCHEDULES:
+        raise ValueError(f"Unknown skeleton weight schedule {schedule!r}")
+    s = SKELETON_WEIGHT_SCHEDULES[schedule]
+    tau = min(max(float(tau), 0.0), 1.0)
+    if tau <= s["hold"]:
+        return s["start"]
+    if tau >= s["ramp_end"]:
+        return s["end"]
+    phase = (tau - s["hold"]) / (s["ramp_end"] - s["hold"])
+    return s["end"] + 0.5 * (s["start"] - s["end"]) * (1 + math.cos(math.pi * phase))
+
+
 def equation_training_loss(output,batch,*,embedding_weight=1.0,noise_weight=1.0,normalize_teacher=True):
     """Combine native Chronos quantile loss with skeleton-embedding and log-std losses."""
     forecast=output.get('forecast_loss'); teacher=batch.get('teacher_embedding'); noise=batch.get('noise_std')
