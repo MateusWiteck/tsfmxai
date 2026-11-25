@@ -69,6 +69,27 @@ class IndexedChronos2Model(Chronos2Model):
             self._init_weights(self.encoder.channel_embedding)
 
 
+def pad_channel_index(model: Chronos2Model, channels: int) -> int:
+    """Let an indexed model read groups of up to ``channels`` series, for evaluation.
+
+    Positions beyond the trained ones receive a zero embedding, so those series
+    enter group attention without an index, as in the unmodified Chronos-2;
+    trained positions keep their weights. Returns the number of positions
+    added (0 for an unmodified model or one already wide enough).
+    """
+    encoder = model.encoder
+    if not isinstance(encoder, ChannelIndexedEncoder) or channels <= encoder.channels:
+        return 0
+    old = encoder.channel_embedding
+    new = nn.Embedding(channels, old.embedding_dim).to(device=old.weight.device, dtype=old.weight.dtype)
+    with torch.no_grad():
+        new.weight.zero_()
+        new.weight[:encoder.channels] = old.weight
+    added = channels - encoder.channels
+    encoder.channel_embedding, encoder.channels = new, channels
+    return added
+
+
 def load_backbone(folder: str | Path) -> Chronos2Model:
     """Load an unmodified or channel-indexed Chronos-2 checkpoint."""
     folder = Path(folder)

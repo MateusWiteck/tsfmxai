@@ -445,7 +445,7 @@
   const ARMS = [
     ["LMC-Synth", col.blue, ["1.0175", "1.2390", "1.080", "1.040", "1.041"], ["0.9584", "1.1800", "1.025", "0.985", "1.022"], "done"],
     ["Ours", col.ours, ["0.9265", "1.1417", "0.975", "0.952", "0.965"], ["0.9364", "1.1529", "0.985", "0.966", "0.975"], "done"],
-    ["Ours + equation head", col.ours, [null, null, null, null, null], [null, null, null, null, null], "A training"],
+    ["Ours + equation head", col.ours, ["0.9184", "1.1321", "0.974*", "0.962*", "0.971*"], [null, null, null, null, null], "A done · B training"],
     ["Ours + curriculum", col.ours, Array(5).fill("n/a"), [null, null, null, null, null], "deferred"],
     ["Ours + head + curriculum", col.ours, Array(5).fill("n/a"), [null, null, null, null, null], "deferred"],
   ];
@@ -505,12 +505,12 @@
     ctx.strokeStyle = col.line; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(colX(5), y0 + 26); ctx.lineTo(colX(5), y0 + 70 + ARMS.length * rowH); ctx.stroke();
     ctx.globalAlpha = A(0.75, 0.9);
-    text(ctx, "MAE relative to the 24-hour seasonal naive, geometric mean over the dataset's channels; below 1 beats it. Red dash: not run yet.", x0, y0 + 70 + ARMS.length * rowH + 24, 13.5, col.muted);
+    text(ctx, "MAE relative to the 24-hour seasonal naive, geometric mean over the dataset's channels; below 1 beats it. Red dash: not run yet. *Channels beyond the sixth enter without a channel index.", x0, y0 + 70 + ARMS.length * rowH + 24, 13.5, col.muted);
     text(ctx, "2019 (Ibirapuera 5 ch, Bahia 4 ch) was inspected to choose p: exploratory. ETTh1/ETTh2 (7 ch) and Weather (21 ch, hourly) were never inspected before.", x0, y0 + 70 + ARMS.length * rowH + 44, 13.5, col.muted);
     ctx.globalAlpha = 1;
   }
   Z.mount({
-    id: "evalplan", W, H, foot: "Design: report/english/chapters/experimental_design/foundation_prior_evaluation.tex. LMC rows: final checkpoints of the completed Study A and Study B runs, scripts/evaluate_lmc_checkpoints.py. Ours, Study A: the preliminary p = 0.50 run (same config and exposure), preliminary_hybrid_20261121.md. 255 origins at Ibirapuera, 357 in Bahia. ETTh1, ETTh2, Weather: usual test splits, 117, 117 and 70 daily origins, benchmark_datasets_zero_shot_20261122.md. Ours, Study B: prior_own_study_b_20261124.md, scripts/evaluate_real_2019.py.",
+    id: "evalplan", W, H, foot: "Design: report/english/chapters/experimental_design/foundation_prior_evaluation.tex. LMC rows: final checkpoints of the completed Study A and Study B runs, scripts/evaluate_lmc_checkpoints.py. Ours, Study A: the preliminary p = 0.50 run (same config and exposure), preliminary_hybrid_20261121.md. 255 origins at Ibirapuera, 357 in Bahia. ETTh1, ETTh2, Weather: usual test splits, 117, 117 and 70 daily origins, benchmark_datasets_zero_shot_20261122.md. Ours, Study B: prior_own_study_b_20261124.md, scripts/evaluate_real_2019.py. Ours + head, Study A: prior_own_head_study_a_20261124.md.",
     steps: [{ narr: "Our generator against LMC-Synth", sub: "same Chronos-2 from random weights, same budgets, zero-shot on five real datasets", dur: 7000 }],
     paint(ctx, step, p) { compare(ctx, p); },
   });

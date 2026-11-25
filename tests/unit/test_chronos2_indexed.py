@@ -74,3 +74,19 @@ def test_more_series_than_index_positions_is_rejected():
     model = scratch_model(seed=1, tiny=True, channel_index_embedding=6)
     with pytest.raises(ValueError, match="more than 6"):
         model(**_inputs(batch(channels=7), model, "cpu"))
+
+
+def test_padded_channel_index_keeps_trained_positions_and_adds_none():
+    from tsfmxai.models.chronos2_indexed import pad_channel_index
+    model = scratch_model(seed=1, tiny=True, channel_index_embedding=6).eval()
+    with torch.no_grad():
+        before = predictions(model, batch(channels=6))
+    trained = model.encoder.channel_embedding.weight.detach().clone()
+    assert pad_channel_index(model, 7) == 1
+    assert torch.equal(model.encoder.channel_embedding.weight[:6], trained)
+    assert torch.count_nonzero(model.encoder.channel_embedding.weight[6]) == 0
+    with torch.no_grad():
+        assert torch.allclose(predictions(model, batch(channels=6)), before)
+        assert torch.isfinite(predictions(model, batch(channels=7))).all()
+    assert pad_channel_index(model, 7) == 0
+    assert pad_channel_index(scratch_model(seed=1, tiny=True).eval(), 21) == 0

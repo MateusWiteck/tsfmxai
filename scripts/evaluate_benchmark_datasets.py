@@ -30,6 +30,9 @@ def main() -> None:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--batch-size", type=int, default=8)
+    parser.add_argument("--pad-channel-index", action="store_true",
+                        help="let channel-indexed checkpoints read wider groups: positions beyond "
+                             "the trained ones get a zero embedding (exploratory)")
     args = parser.parse_args()
     models = dict(item.split("=", 1) for item in args.model)
 
@@ -37,7 +40,8 @@ def main() -> None:
     result = {"protocol": {"status": "zero_shot_benchmark_test_split", "context": 96, "horizon": 96,
                            "origin_stride_hours": 24, "minimum_observed_fraction": 0.8,
                            "seasonal_period_hours": 24, "device": args.device,
-                           "models": models},
+                           "models": models, "pad_channel_index": args.pad_channel_index,
+                           "channel_index_positions_added": {}},
               "domains": {}}
     for name, item in windows.items():
         result["domains"][name] = {
@@ -49,10 +53,13 @@ def main() -> None:
             "persistence": observed_metrics(last_observed_forecast(item.context, item.target.shape[1]),
                                             item.target, item.channels)["per_channel"],
         }
-    from tsfmxai.models.chronos2_indexed import load_backbone
+    from tsfmxai.models.chronos2_indexed import load_backbone, pad_channel_index
 
+    widest = max(len(item.channels) for item in windows.values())
     for label, path in models.items():
         model = load_backbone(path).to(args.device).eval()
+        if args.pad_channel_index:
+            result["protocol"]["channel_index_positions_added"][label] = pad_channel_index(model, widest)
         for name, item in windows.items():
             prediction = forecast_chronos2(model, item, device=args.device, batch_size=args.batch_size)
             result["domains"][name][label] = observed_metrics(prediction, item.target, item.channels)["per_channel"]

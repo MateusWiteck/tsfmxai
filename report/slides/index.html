@@ -679,7 +679,7 @@
       <tbody>
         <tr><td>LMC-Synth</td><td>KernelSynth, then correlated LMC</td><td><b>done</b> &middot; 12.70 h</td></tr>
         <tr><td class="ours"><b>Ours</b></td><td>AST systems + 50% KernelSynth channels (the p = 0.50 run)</td><td><b>done</b> &middot; 12.97 h</td></tr>
-        <tr><td class="ours"><b>Ours + equation head</b></td><td>same windows, plus teacher targets and channel index</td><td style="color:#dc2626"><b>training</b> (VM02)</td></tr>
+        <tr><td class="ours"><b>Ours + equation head</b></td><td>same windows, plus teacher targets and channel index</td><td><b>done</b> &middot; 12.77 h</td></tr>
       </tbody>
     </table>
     <p style="font-size:0.42em;margin-top:8px;color:var(--muted)">Design: report Section &ldquo;Synthetic generators as forecasting priors&rdquo;, paragraph Study A. Budget from the pinned TimePFN banks: 5,551,945 and 1,575,000 windows in full batches.</p>
@@ -722,7 +722,7 @@
       <tbody>
         <tr><td>LMC-Synth</td><td>reference</td><td><b>done</b> &middot; 299,991 updates</td></tr>
         <tr><td class="ours"><b>Ours</b></td><td>generator only</td><td><b>done</b> &middot; 331,438 updates, batch wait 0.6% (LMC 11.8%)</td></tr>
-        <tr><td class="ours"><b>Ours + equation head</b></td><td>+ head and channel index</td><td style="color:#dc2626"><b>next</b> (VM03)</td></tr>
+        <tr><td class="ours"><b>Ours + equation head</b></td><td>+ head and channel index</td><td style="color:#dc2626"><b>training</b> (VM03)</td></tr>
         <tr><td class="ours">Ours + curriculum, ours + both</td><td>+ difficulty curriculum</td><td style="color:var(--muted)">deferred</td></tr>
       </tbody>
     </table>
@@ -733,7 +733,7 @@
 <!-- 14c. Planned comparison with LMC-Synth -->
 <section id="evalplan">
   <div class="canvas" style="height:660px">
-    <div class="crumb"><b>Comparison</b> &middot; this project's generator against LMC-Synth <span>&nbsp;&nbsp;LMC and our generator done in both studies; equation-head arms pending</span></div>
+    <div class="crumb"><b>Comparison</b> &middot; this project's generator against LMC-Synth <span>&nbsp;&nbsp;LMC and our generator done in both studies; equation head done in A, training in B</span></div>
     <div class="zoom"></div>
   </div>
 </section>
