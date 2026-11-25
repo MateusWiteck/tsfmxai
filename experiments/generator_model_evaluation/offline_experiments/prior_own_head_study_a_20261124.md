@@ -15,7 +15,7 @@ notebook executado.
 
 - Configuração: [`configs/experiments/prior_baseline_frozen_head.json`](../../../configs/experiments/prior_baseline_frozen_head.json), SHA-256 `35cc4edb3f139422893e3e9a2b8726ed95041085e644e290f697733777a495cf`, igual ao gravado em `launch_info.txt`. Ela difere do braço sem cabeça só pelo índice de canal (`backbone_channel_embedding`, 6 posições).
 - Braço `own`, estudo `controlled`, `--equation-head`, pesos das perdas auxiliares 1,0 e 1,0. Seed global `2021`, batch 16, seis canais, contexto 96, horizonte 96, Chronos-2 iniciado com pesos aleatórios.
-- **Teacher:** o release local `teacher_release_six_series_mixed/models` (variante `transformer_skeleton`, encoder SHA-256 `6fc52c2d826f3d48025e31e7e546999ae240cc9d5ddc03f51401bdda4de6181f`, `on_overflow` `raise`). É o canonicalizador treinado no corpus misto, ainda não publicado no Hugging Face.
+- **Teacher:** o release local `teacher_release_six_series_mixed/models` (variante `transformer_skeleton`, encoder SHA-256 `6fc52c2d826f3d48025e31e7e546999ae240cc9d5ddc03f51401bdda4de6181f`, `on_overflow` `raise`). É o canonicalizador treinado no corpus misto. Em 2026-11-25 ele foi publicado, com os mesmos pesos, em [`mateuswiteck/tsfmxai-canonicalization-encoder-decoder`](https://huggingface.co/mateuswiteck/tsfmxai-canonicalization-encoder-decoder/tree/9875bc3aa47d22fdbdc85abe93020578f4783aa1), revisão `9875bc3aa47d22fdbdc85abe93020578f4783aa1`; o SHA-256 LFS do encoder publicado é o mesmo, e o teacher carrega dessa revisão com a verificação do codec. Só os READMEs do release foram corrigidos antes da publicação (links e título).
 - Corpus preparado antes do treino (CPU, 20.099 s = 5,58 h, fora do relógio): 445.433 batches; 21.382.625 canais AST e 21.378.943 KernelSynth (fração 0,49996). Alvos do teacher em **100%** dos canais AST: Shao–Wu 14.255.481, Jacobian 3.563.761, Heaps 3.563.383, nenhum mascarado (`corpus_manifest.json`). As janelas são as do P50, exceto pelos últimos bits dos canais KernelSynth nos lotes que o P50 gerou antes de sua retomada (ver o registro do P50).
 - `tsfmxai` commit `6a48e779a62852a8e743c15acc0f4447d463a440`, clone limpo `~/mateus_witeck/tsfmxai_main` (zero arquivos rastreados modificados); Chronos `10afa9ebe016e514f9d7dc1aa873f66af57e116b`.
 - VM02: RTX 4070 (12 GB), driver 550.144.03, i5-12400F; Python 3.11.18. A GPU ficou livre por 15 minutos antes do treino (início 2026-11-24 09:42Z).
@@ -91,7 +91,7 @@ canais reais.
 - Uma seed; os intervalos pareados por blocos temporais não foram calculados.
 - 2019 é desenvolvimento; a regra de índice zero para mais de 6 canais é exploratória.
 - O contraste mede a cabeça e o índice de canal juntos.
-- O teacher usado não está no Hugging Face; o encoder fica identificado pelo SHA-256.
+- O run usou a cópia local do teacher; a revisão publicada `9875bc3` tem o mesmo encoder (SHA-256 igual).
 
 ## Reprodução
 

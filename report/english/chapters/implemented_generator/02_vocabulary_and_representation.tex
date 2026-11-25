@@ -160,10 +160,22 @@ therefore uses skeleton-only targets; the joint variant is trained again on
 the mixed corpus to check this conclusion on the generator's equations. The
 record is \path{experiments/canonicalization/07_train_30m_six_series.ipynb}.
 
-Table~\ref{tab:six-series-teacher} will report both variants of the teacher
-trained on the mixed corpus, on the skeleton-disjoint test split, by source:
-the three treatments of the forecasting generator and the combinatorial trees
-with and without $\tanh$ protection.
+Table~\ref{tab:six-series-teacher} reports both variants of the teacher
+trained on the mixed corpus (training commit \texttt{45d97ba}), on the
+skeleton-disjoint test split, by source: the three treatments of the
+forecasting generator and the combinatorial trees with and without $\tanh$
+protection. The skeleton-only variant, used by the equation head, recovers the
+exact skeleton for 96.2\% of the 4,738,525 test equations; Jacobian equations
+are the hardest (92.0\%). Heaps autoregressions have only 60 distinct
+skeletons in the test split: Heaps rebuilds each equation as an
+autoregression of the channel itself, which leaves few distinct skeletons
+once each appears in a single partition, so their row says little. The joint variant again recovers the
+skeleton but rarely every coefficient (3.9\%), which confirms the choice of
+skeleton-only targets. Both variants are published, replacing the earlier
+release, at
+{\def\UrlBreaks{\do\/\do\-}\url{https://huggingface.co/mateuswiteck/tsfmxai-canonicalization-encoder-decoder}},
+revision \texttt{9875bc3}; the skeleton encoder has SHA-256
+\texttt{6fc52c2d826f3d48}\ldots, the digest recorded by the equation-head runs.
 
 \begin{table}[htbp]\centering\small
 \caption{Six-series teacher on the skeleton-disjoint test split of the
@@ -175,11 +187,11 @@ every coefficient within 0.01.}
  & & \multicolumn{2}{c}{Skeleton-only} & \multicolumn{2}{c}{Joint} \\
 \cmidrule(lr){3-4}\cmidrule(lr){5-6}
 Source & Test equations & Exact (\%) & Term F1 & Exact (\%) & With coef. (\%) \\\midrule
-Shao--Wu & \pending & \pending & \pending & \pending & \pending \\
-Jacobian & \pending & \pending & \pending & \pending & \pending \\
-Heaps & \pending & \pending & \pending & \pending & \pending \\
-Trees, raw & \pending & \pending & \pending & \pending & \pending \\
-Trees, $\tanh$ & \pending & \pending & \pending & \pending & \pending \\
-All & \pending & \pending & \pending & \pending & \pending \\\bottomrule
+Shao--Wu & 1,999,372 & 94.74 & 0.986 & 93.46 & 7.87 \\
+Jacobian & 496,473 & 92.02 & 0.983 & 90.49 & 5.53 \\
+Heaps & 60 & 100.00 & 1.000 & 95.00 & 3.33 \\
+Trees, raw & 1,120,797 & 98.38 & 0.994 & 98.03 & 0.02 \\
+Trees, $\tanh$ & 1,121,823 & 98.66 & 0.995 & 98.42 & 0.01 \\
+All & 4,738,525 & 96.24 & 0.989 & 95.40 & 3.91 \\\bottomrule
 \end{tabular}
 \end{table}
