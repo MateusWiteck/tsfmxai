@@ -445,7 +445,7 @@
   const ARMS = [
     ["LMC-Synth", col.blue, ["1.0175", "1.2390", "1.080", "1.040", "1.041"], ["0.9584", "1.1800", "1.025", "0.985", "1.022"], "done"],
     ["Ours", col.ours, ["0.9265", "1.1417", "0.975", "0.952", "0.965"], ["0.9364", "1.1529", "0.985", "0.966", "0.975"], "done"],
-    ["Ours + equation head", col.ours, ["0.9184", "1.1321", "0.974*", "0.962*", "0.971*"], [null, null, null, null, null], "A done · B training"],
+    ["Ours + equation head", col.ours, ["0.9184", "1.1321", "0.974*", "0.962*", "0.971*"], ["0.9497", "1.1344", "0.979*", "0.960*", "0.983*"], "done"],
     ["Ours + curriculum", col.ours, Array(5).fill("n/a"), [null, null, null, null, null], "deferred"],
     ["Ours + head + curriculum", col.ours, Array(5).fill("n/a"), [null, null, null, null, null], "deferred"],
   ];
@@ -532,20 +532,20 @@
   const ARMS6 = [
     ["LMC-Synth", col.blue, ["1.0175", "1.2390", "1.112", "1.044", "0.960"], ["0.9584", "1.1800", "1.043", "0.989", "0.967"], "done"],
     ["Ours", col.ours, ["0.9265", "1.1417", "0.987", "0.947", "0.932"], ["0.9364", "1.1529", "0.998", "0.963", "0.928"], "done"],
-    ["Ours + equation head", col.ours, ["0.9184", "1.1321", "0.986", "0.957", "0.930"], [null, null, null, null, null], "A done · B training"],
+    ["Ours + equation head", col.ours, ["0.9184", "1.1321", "0.986", "0.957", "0.930"], ["0.9497", "1.1344", "0.993", "0.952", "0.938"], "done"],
     ["Ours + curriculum", col.ours, Array(5).fill("n/a"), [null, null, null, null, null], "deferred"],
     ["Ours + head + curriculum", col.ours, Array(5).fill("n/a"), [null, null, null, null, null], "deferred"],
   ];
   const NOTES6 = ["Same origins and metric as the next slide, but each dataset limited to its first six channels: every model sees at most six series, all with a trained index. Red dash: not run yet.",
     "ETTh1/ETTh2: HUFL, HULL, MUFL, MULL, LUFL, LULL (OT, the usual target, is left out). Weather: p, T, Tpot, Tdew, rh, VPmax. Ibirapuera (5) and Bahia (4) are unchanged."];
   Z.mount({
-    id: "evalplan6", W, H, foot: "scripts/evaluate_benchmark_datasets.py --first-channels 6, local CPU, five final checkpoints on the usual test splits (117, 117 and 70 daily origins, chosen with all channels); output outputs/prior_baseline/benchmark_first6_zero_shot.json. 2019 cells as on the next slide.",
+    id: "evalplan6", W, H, foot: "scripts/evaluate_benchmark_datasets.py --first-channels 6, local CPU, six final checkpoints on the usual test splits (117, 117 and 70 daily origins, chosen with all channels); outputs outputs/prior_baseline/benchmark_first6_zero_shot.json and benchmark_first6_studyB_head.json. 2019 cells as on the next slide.",
     steps: [{ narr: "Only the first six series", sub: "the same comparison with at most six channels per dataset, the width seen in training", dur: 7000 }],
     paint(ctx, step, p) { compare(ctx, p, ARMS6, ["Ibirapuera", "Bahia", "ETTh1 (6)", "ETTh2 (6)", "Weather (6)"], NOTES6); },
     tips: () => tableTips(["Ibirapuera", "Bahia", "ETTh1 (6)", "ETTh2 (6)", "Weather (6)"]),
   });
   Z.mount({
-    id: "evalplan", W, H, foot: "Design: report/english/chapters/experimental_design/foundation_prior_evaluation.tex. LMC rows: final checkpoints of the completed Study A and Study B runs, scripts/evaluate_lmc_checkpoints.py. Ours, Study A: the preliminary p = 0.50 run (same config and exposure), preliminary_hybrid_20261121.md. 255 origins at Ibirapuera, 357 in Bahia. ETTh1, ETTh2, Weather: usual test splits, 117, 117 and 70 daily origins, benchmark_datasets_zero_shot_20261122.md. Ours, Study B: prior_own_study_b_20261124.md, scripts/evaluate_real_2019.py. Ours + head, Study A: prior_own_head_study_a_20261124.md.",
+    id: "evalplan", W, H, foot: "Design: report/english/chapters/experimental_design/foundation_prior_evaluation.tex. LMC rows: final checkpoints of the completed Study A and Study B runs, scripts/evaluate_lmc_checkpoints.py. Ours, Study A: the preliminary p = 0.50 run (same config and exposure), preliminary_hybrid_20261121.md. 255 origins at Ibirapuera, 357 in Bahia. ETTh1, ETTh2, Weather: usual test splits, 117, 117 and 70 daily origins, benchmark_datasets_zero_shot_20261122.md. Ours, Study B: prior_own_study_b_20261124.md, scripts/evaluate_real_2019.py. Ours + head: prior_own_head_study_a_20261124.md, prior_own_head_study_b_20261125.md.",
     steps: [{ narr: "Our generator against LMC-Synth", sub: "same Chronos-2 from random weights, same budgets, zero-shot on five real datasets", dur: 7000 }],
     paint(ctx, step, p) { compare(ctx, p); },
     tips: () => tableTips(DATASETS),
