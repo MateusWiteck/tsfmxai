@@ -82,3 +82,41 @@ python scripts/evaluate_benchmark_datasets.py --data-dir outputs/real_world_eval
   --model p50=outputs/prior_baseline/preliminary_p50_seed2021_20261121/train/model_final \
   --output outputs/prior_baseline/benchmark_datasets_zero_shot.json --device cpu
 ```
+
+## Adendo de 2026-11-24: só os seis primeiros canais
+
+O braço com equation head tem um índice de canal com seis posições
+treinadas e não lê, de uma vez, os 7 canais do ETTh nem os 21 do Weather. Para
+comparar todos os modelos na largura vista no treino, os cinco checkpoints
+finais foram reavaliados com cada dataset limitado aos seus **seis primeiros
+canais**, nas mesmas origens (escolhidas com todos os canais) e com a mesma
+métrica. Os números acima não mudam.
+
+- Canais: ETTh1 e ETTh2 HUFL, HULL, MUFL, MULL, LUFL, LULL (fica de fora `OT`, o alvo usual); Weather p, T, Tpot, Tdew, rh, VPmax.
+- Checkpoints: LMC Estudo A e B; nosso Estudo A (P50) e Estudo B ([`../online_techniques/prior_own_study_b_20261124.md`](../online_techniques/prior_own_study_b_20261124.md)); nosso + cabeça, Estudo A ([`prior_own_head_study_a_20261124.md`](prior_own_head_study_a_20261124.md)).
+- Saída `outputs/prior_baseline/benchmark_first6_zero_shot.json`, SHA-256 `27bee02d0c011542cd205ac942e0167352f46301ee26aea1789600d6d8b479df`; CPU local.
+
+| Modelo | ETTh1 (6) | ETTh2 (6) | Weather (6) |
+|---|---:|---:|---:|
+| Persistence | 1,3991 (0/6) | 1,0484 (0/6) | 0,9693 (4/6) |
+| LMC Estudo A | 1,1123 (1/6) | 1,0440 (2/6) | 0,9601 (6/6) |
+| LMC Estudo B | 1,0431 (3/6) | 0,9888 (4/6) | 0,9670 (5/6) |
+| Nosso, Estudo A (P50) | 0,9874 (4/6) | **0,9466** (5/6) | 0,9321 (6/6) |
+| Nosso, Estudo B | 0,9980 (4/6) | 0,9625 (5/6) | **0,9283** (6/6) |
+| Nosso + cabeça, Estudo A | **0,9864** (4/6) | 0,9568 (5/6) | 0,9303 (6/6) |
+
+O padrão se mantém: os braços do nosso gerador ficam abaixo dos braços LMC
+do mesmo estudo nos três datasets, e a cabeça empata com o braço sem cabeça
+(−0,1%, +1,1% e −0,2% no resumo). Entre parênteses, os canais que batem o
+seasonal naive.
+
+```bash
+P=outputs/prior_baseline
+python scripts/evaluate_benchmark_datasets.py --data-dir outputs/real_world_evaluation --first-channels 6 \
+  --model lmc_a=$P/studyA_lmc_seed2021_20261118_1832/train/model_final \
+  --model lmc_b=$P/studyB_lmc_seed2021_20261118/train/model_final \
+  --model own_a=$P/preliminary_p50_seed2021_20261121/train/model_final \
+  --model own_b=$P/studyB_own_seed2021_20261124/train/model_final \
+  --model own_head_a=$P/studyA_own_head_seed2021_20261124/train/model_final \
+  --output $P/benchmark_first6_zero_shot.json --device cpu
+```

@@ -450,7 +450,9 @@
     ["Ours + head + curriculum", col.ours, Array(5).fill("n/a"), [null, null, null, null, null], "deferred"],
   ];
   const DATASETS = ["Ibirapuera", "Bahia", "ETTh1", "ETTh2", "Weather"];
-  function compare(ctx, p) {
+  const NOTES = ["MAE relative to the 24-hour seasonal naive, geometric mean over the dataset's channels; below 1 beats it. Red dash: not run yet. *Channels beyond the sixth enter without a channel index.",
+    "2019 (Ibirapuera 5 ch, Bahia 4 ch) was inspected to choose p: exploratory. ETTh1/ETTh2 (7 ch) and Weather (21 ch, hourly) were never inspected before."];
+  function compare(ctx, p, arms = ARMS, names = DATASETS, notes = NOTES) {
     // top strip: preliminary choice -> two studies -> zero-shot real data
     const A = (a, b) => ease(seg(p, a, b));
     const strip = [
@@ -482,13 +484,13 @@
       text(ctx, "held-out benchmarks", colX(k * 5 + 2) + 1.5 * cellW, y0 + 36, 11.5, col.muted, { align: "center" });
     });
     text(ctx, "Arm", x0 + 8, y0 + 56, 14, col.ink, { weight: 700 });
-    for (let j = 0; j < 10; j++) text(ctx, DATASETS[j % 5], colX(j) + cellW / 2, y0 + 56, 13, col.ink, { align: "center", weight: 700 });
+    for (let j = 0; j < 10; j++) text(ctx, names[j % 5], colX(j) + cellW / 2, y0 + 56, 13, col.ink, { align: "center", weight: 700 });
     text(ctx, "Status", colX(10) + statusW / 2, y0 + 56, 14, col.ink, { align: "center", weight: 700 });
     ctx.strokeStyle = col.muted;
     ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(x0, y0 + 66); ctx.lineTo(x0 + tableW, y0 + 66); ctx.stroke();
     ctx.globalAlpha = 1;
-    ARMS.forEach((r, k) => {
+    arms.forEach((r, k) => {
       const y = y0 + 70 + k * rowH;
       ctx.globalAlpha = A(0.45 + k * 0.06, 0.6 + k * 0.06);
       if (k % 2 === 0) { ctx.fillStyle = col.grey; ctx.fillRect(x0, y, tableW, rowH); }
@@ -503,12 +505,27 @@
     });
     // separator between the two studies
     ctx.strokeStyle = col.line; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(colX(5), y0 + 26); ctx.lineTo(colX(5), y0 + 70 + ARMS.length * rowH); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(colX(5), y0 + 26); ctx.lineTo(colX(5), y0 + 70 + arms.length * rowH); ctx.stroke();
     ctx.globalAlpha = A(0.75, 0.9);
-    text(ctx, "MAE relative to the 24-hour seasonal naive, geometric mean over the dataset's channels; below 1 beats it. Red dash: not run yet. *Channels beyond the sixth enter without a channel index.", x0, y0 + 70 + ARMS.length * rowH + 24, 13.5, col.muted);
-    text(ctx, "2019 (Ibirapuera 5 ch, Bahia 4 ch) was inspected to choose p: exploratory. ETTh1/ETTh2 (7 ch) and Weather (21 ch, hourly) were never inspected before.", x0, y0 + 70 + ARMS.length * rowH + 44, 13.5, col.muted);
+    notes.forEach((note, i) => text(ctx, note, x0, y0 + 70 + arms.length * rowH + 24 + 20 * i, 13.5, col.muted));
     ctx.globalAlpha = 1;
   }
+  // Same comparison, but every dataset limited to its first six channels (the channel index has six trained
+  // positions). 2019 datasets have at most six channels, so their cells repeat the full evaluation.
+  const ARMS6 = [
+    ["LMC-Synth", col.blue, ["1.0175", "1.2390", "1.112", "1.044", "0.960"], ["0.9584", "1.1800", "1.043", "0.989", "0.967"], "done"],
+    ["Ours", col.ours, ["0.9265", "1.1417", "0.987", "0.947", "0.932"], ["0.9364", "1.1529", "0.998", "0.963", "0.928"], "done"],
+    ["Ours + equation head", col.ours, ["0.9184", "1.1321", "0.986", "0.957", "0.930"], [null, null, null, null, null], "A done · B training"],
+    ["Ours + curriculum", col.ours, Array(5).fill("n/a"), [null, null, null, null, null], "deferred"],
+    ["Ours + head + curriculum", col.ours, Array(5).fill("n/a"), [null, null, null, null, null], "deferred"],
+  ];
+  const NOTES6 = ["Same origins and metric as the next slide, but each dataset limited to its first six channels: every model sees at most six series, all with a trained index. Red dash: not run yet.",
+    "ETTh1/ETTh2: HUFL, HULL, MUFL, MULL, LUFL, LULL (OT, the usual target, is left out). Weather: p, T, Tpot, Tdew, rh, VPmax. Ibirapuera (5) and Bahia (4) are unchanged."];
+  Z.mount({
+    id: "evalplan6", W, H, foot: "scripts/evaluate_benchmark_datasets.py --first-channels 6, local CPU, five final checkpoints on the usual test splits (117, 117 and 70 daily origins, chosen with all channels); output outputs/prior_baseline/benchmark_first6_zero_shot.json. 2019 cells as on the next slide.",
+    steps: [{ narr: "Only the first six series", sub: "the same comparison with at most six channels per dataset, the width seen in training", dur: 7000 }],
+    paint(ctx, step, p) { compare(ctx, p, ARMS6, ["Ibirapuera", "Bahia", "ETTh1 (6)", "ETTh2 (6)", "Weather (6)"], NOTES6); },
+  });
   Z.mount({
     id: "evalplan", W, H, foot: "Design: report/english/chapters/experimental_design/foundation_prior_evaluation.tex. LMC rows: final checkpoints of the completed Study A and Study B runs, scripts/evaluate_lmc_checkpoints.py. Ours, Study A: the preliminary p = 0.50 run (same config and exposure), preliminary_hybrid_20261121.md. 255 origins at Ibirapuera, 357 in Bahia. ETTh1, ETTh2, Weather: usual test splits, 117, 117 and 70 daily origins, benchmark_datasets_zero_shot_20261122.md. Ours, Study B: prior_own_study_b_20261124.md, scripts/evaluate_real_2019.py. Ours + head, Study A: prior_own_head_study_a_20261124.md.",
     steps: [{ narr: "Our generator against LMC-Synth", sub: "same Chronos-2 from random weights, same budgets, zero-shot on five real datasets", dur: 7000 }],

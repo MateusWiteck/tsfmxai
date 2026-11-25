@@ -171,6 +171,18 @@ def concatenate_window_sets(parts: list[WindowSet]) -> WindowSet:
                      parts[0].channels, sum(part.eligible_count for part in parts))
 
 
+def first_channels(windows: WindowSet, count: int) -> WindowSet:
+    """Keep only the first ``count`` channels, on the same origins.
+
+    Origins stay those selected with every channel, so scores remain paired with
+    the full-channel evaluation; the model then sees only the kept channels.
+    """
+    if count < 1:
+        raise ValueError("count must be positive")
+    return WindowSet(windows.context[:, :, :count], windows.target[:, :, :count],
+                     windows.origins, windows.channels[:count], windows.eligible_count)
+
+
 def select_windows(frame: pd.DataFrame, *, year: int | None = None, context_length: int = 96,
                    horizon: int = 96, stride: int = 24, coverage: float = 0.8,
                    limit: int | None = None, period=None) -> WindowSet:

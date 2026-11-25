@@ -109,3 +109,16 @@ def test_dlinear_fit_uses_earlier_train_windows_only():
     prediction = predict_dlinear(fit, validation)
     assert prediction.shape == validation.target.shape
     assert np.isfinite(prediction).all()
+
+
+def test_first_channels_keeps_origins_and_leading_channels():
+    from tsfmxai.evaluation.real_world import WindowSet, first_channels
+    context = np.arange(2 * 4 * 7, dtype=float).reshape(2, 4, 7)
+    target = context[:, :3] + 100
+    windows = WindowSet(context, target, ("a", "b"), tuple("c%d" % i for i in range(7)), 5)
+    kept = first_channels(windows, 6)
+    assert kept.context.shape == (2, 4, 6) and kept.target.shape == (2, 3, 6)
+    assert kept.channels == tuple("c%d" % i for i in range(6))
+    assert kept.origins == windows.origins and kept.eligible_count == 5
+    np.testing.assert_array_equal(kept.context, context[:, :, :6])
+    assert first_channels(windows, 10).channels == windows.channels
