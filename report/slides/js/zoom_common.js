@@ -249,6 +249,32 @@
       const x = ((e.clientX - r.left) / r.width) * cfg.W, y = ((e.clientY - r.top) / r.height) * cfg.H;
       return cfg.hits(step).find((h) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) || null;
     };
+    // Optional hover notes: cfg.tips(step) -> [{x, y, w, h, html}] in canvas units.
+    if (cfg.tips) {
+      root.style.position = "relative";
+      const tip = mk("div", "zoom-tip");
+      const tipAt = (e) => {
+        if (step < 0) return null;
+        const r = canvas.getBoundingClientRect();
+        const x = ((e.clientX - r.left) / r.width) * cfg.W, y = ((e.clientY - r.top) / r.height) * cfg.H;
+        return cfg.tips(step).find((t) => x >= t.x && x <= t.x + t.w && y >= t.y && y <= t.y + t.h) || null;
+      };
+      canvas.addEventListener("mousemove", (e) => {
+        const t = tipAt(e);
+        if (!t) { tip.style.display = "none"; canvas.style.cursor = ""; return; }
+        canvas.style.cursor = "help";
+        tip.innerHTML = t.html;
+        tip.style.display = "block";
+        // Reveal scales the slide with a transform: convert client pixels to the root's own pixels.
+        const rr = root.getBoundingClientRect(), k = root.offsetWidth / rr.width;
+        const lx = (e.clientX - rr.left) * k, ly = (e.clientY - rr.top) * k;
+        const left = Math.min(lx + 14, root.offsetWidth - tip.offsetWidth - 4);
+        const top = ly + 18 + tip.offsetHeight > root.offsetHeight ? ly - tip.offsetHeight - 12 : ly + 18;
+        tip.style.left = Math.max(4, left) + "px";
+        tip.style.top = Math.max(4, top) + "px";
+      });
+      canvas.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+    }
     if (cfg.hits) {
       canvas.addEventListener("mousemove", (e) => { canvas.style.cursor = hitAt(e) ? "pointer" : ""; });
       canvas.addEventListener("click", (e) => { const h = hitAt(e); if (h) cfg.onHit(h.key); });

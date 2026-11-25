@@ -450,6 +450,20 @@
     ["Ours + head + curriculum", col.ours, Array(5).fill("n/a"), [null, null, null, null, null], "deferred"],
   ];
   const DATASETS = ["Ibirapuera", "Bahia", "ETTh1", "ETTh2", "Weather"];
+  // Hover notes for the dataset column headers: source, granularity, channels with units, why it is here.
+  const K = (t) => `<span class="k">${t}</span>`;
+  const DS_INFO = {
+    Ibirapuera: (six) => `<b>Ibirapuera · air quality, São Paulo</b><br>${K("Source")} PANGAEA 940276 (Seguel et al., 2022) · ${K("hourly")} · 2019 origins<br>${K("Channels")} O<sub>3</sub>, NO, NO<sub>2</sub> [ppbv] · CO [ppmv] · PM<sub>2.5</sub> [µg/m³]<br><span class="why">Why here: photochemistry ties the gases together (NO and O<sub>3</sub> form NO<sub>2</sub>) under a strong daily cycle. Development set: used to choose p.</span>`,
+    Bahia: (six) => `<b>Bahia · electricity system, Brazil</b><br>${K("Source")} harmonized dataset of Deng et al. (2023), state BA · ${K("hourly")} · 2019 origins<br>${K("Channels")} demand [MW] · wind and solar capacity factor [0–1, modeled potential] · hydro inflow [MWh]<br><span class="why">Why here: very different scales and rhythms in one system (daily demand, solar zero at night, slow inflow). Development set: used to choose p.</span>`,
+    ETTh1: (six) => `<b>ETTh1 · electricity transformer, station 1</b><br>${K("Source")} ETDataset (Zhou et al., 2021) · ${K("hourly")} · test split Oct 2017–Feb 2018<br>${K("Channels")} HUFL, HULL, MUFL, MULL, LUFL, LULL: high/middle/low useful and useless load${six ? "" : " · OT: oil temperature"} (units not given by the source)<br><span class="why">Why here: a standard multivariate benchmark, never inspected before; 7 channels, one more than in training.${six ? " Here only the first six: OT, the usual target, is left out." : ""}</span>`,
+    ETTh2: (six) => `<b>ETTh2 · electricity transformer, station 2</b><br>${K("Source")} ETDataset (Zhou et al., 2021) · ${K("hourly")} · test split Oct 2017–Feb 2018<br>${K("Channels")} same seven as ETTh1 (loads, oil temperature), from a second transformer<br><span class="why">Why here: same task on another machine; it shares ETTh1's test period, so the two are not independent.${six ? " Here only the first six channels: OT is left out." : ""}</span>`,
+    Weather: (six) => `<b>Weather · Jena roof station, Germany</b><br>${K("Source")} Max Planck Institute for Biogeochemistry (benchmark of Wu et al., 2021) · 10-minute readings averaged to ${K("hourly")} · test split Oct–Dec 2020<br>${K("Channels")} ${six ? "p [mbar] · T [°C] · Tpot [K] · Tdew [°C] · rh [%] · VPmax [mbar]" : "p, VPmax, VPact, VPdef [mbar] · T, Tdew, Tlog [°C] · Tpot [K] · rh [%] · sh [g/kg] · H<sub>2</sub>OC [mmol/mol] · rho [g/m³] · wv, max. wv [m/s] · wd [deg] · rain [mm] · raining [s] · SWDR [W/m²] · PAR, max. PAR [µmol/m²/s] · CO<sub>2</sub> [ppm]"}<br><span class="why">Why here: ${six ? "the first six are pressure, temperature and humidity variables, tightly coupled by physics." : "21 channels, 3.5 times the training width, many tied by physics (temperature, humidity, vapour pressure)."} Never inspected before.</span>`,
+  };
+  // Header geometry shared with compare(): cells of the ten dataset columns, in canvas units.
+  const tableTips = (names) => Array.from({ length: 10 }, (_, j) => {
+    const base = names[j % 5].split(" ")[0];
+    return { x: 20 + 222 + j * 80, y: 160 + 40, w: 80, h: 24, html: DS_INFO[base](names[j % 5].includes("(6)")) };
+  });
   const NOTES = ["MAE relative to the 24-hour seasonal naive, geometric mean over the dataset's channels; below 1 beats it. Red dash: not run yet. *Channels beyond the sixth enter without a channel index.",
     "2019 (Ibirapuera 5 ch, Bahia 4 ch) was inspected to choose p: exploratory. ETTh1/ETTh2 (7 ch) and Weather (21 ch, hourly) were never inspected before."];
   function compare(ctx, p, arms = ARMS, names = DATASETS, notes = NOTES) {
@@ -485,6 +499,9 @@
     });
     text(ctx, "Arm", x0 + 8, y0 + 56, 14, col.ink, { weight: 700 });
     for (let j = 0; j < 10; j++) text(ctx, names[j % 5], colX(j) + cellW / 2, y0 + 56, 13, col.ink, { align: "center", weight: 700 });
+    ctx.save(); ctx.setLineDash([2, 3]); ctx.strokeStyle = col.muted; ctx.lineWidth = 1;
+    for (let j = 0; j < 10; j++) { ctx.beginPath(); ctx.moveTo(colX(j) + 12, y0 + 62); ctx.lineTo(colX(j) + cellW - 12, y0 + 62); ctx.stroke(); }
+    ctx.restore();
     text(ctx, "Status", colX(10) + statusW / 2, y0 + 56, 14, col.ink, { align: "center", weight: 700 });
     ctx.strokeStyle = col.muted;
     ctx.lineWidth = 1.5;
@@ -525,10 +542,12 @@
     id: "evalplan6", W, H, foot: "scripts/evaluate_benchmark_datasets.py --first-channels 6, local CPU, five final checkpoints on the usual test splits (117, 117 and 70 daily origins, chosen with all channels); output outputs/prior_baseline/benchmark_first6_zero_shot.json. 2019 cells as on the next slide.",
     steps: [{ narr: "Only the first six series", sub: "the same comparison with at most six channels per dataset, the width seen in training", dur: 7000 }],
     paint(ctx, step, p) { compare(ctx, p, ARMS6, ["Ibirapuera", "Bahia", "ETTh1 (6)", "ETTh2 (6)", "Weather (6)"], NOTES6); },
+    tips: () => tableTips(["Ibirapuera", "Bahia", "ETTh1 (6)", "ETTh2 (6)", "Weather (6)"]),
   });
   Z.mount({
     id: "evalplan", W, H, foot: "Design: report/english/chapters/experimental_design/foundation_prior_evaluation.tex. LMC rows: final checkpoints of the completed Study A and Study B runs, scripts/evaluate_lmc_checkpoints.py. Ours, Study A: the preliminary p = 0.50 run (same config and exposure), preliminary_hybrid_20261121.md. 255 origins at Ibirapuera, 357 in Bahia. ETTh1, ETTh2, Weather: usual test splits, 117, 117 and 70 daily origins, benchmark_datasets_zero_shot_20261122.md. Ours, Study B: prior_own_study_b_20261124.md, scripts/evaluate_real_2019.py. Ours + head, Study A: prior_own_head_study_a_20261124.md.",
     steps: [{ narr: "Our generator against LMC-Synth", sub: "same Chronos-2 from random weights, same budgets, zero-shot on five real datasets", dur: 7000 }],
     paint(ctx, step, p) { compare(ctx, p); },
+    tips: () => tableTips(DATASETS),
   });
 })();

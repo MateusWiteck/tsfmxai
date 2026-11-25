@@ -270,3 +270,8 @@ html, body { background: var(--bg); }
   padding: 3px 10px; border-radius: 999px; font-size: 0.9em; white-space: nowrap; }
 .box.alt { border-color: #6d5bd0; background: #ebe6fb; color: #4c3fa6; }
 .reveal .alt-use h2 { color: #3b2f86; }
+/* Hover note on a canvas region (zoom slides). */
+.zoom-tip { display: none; position: absolute; z-index: 20; max-width: 520px; padding: 10px 14px; border-radius: 10px;
+  background: #111827; color: #f9fafb; font-size: 15px; line-height: 1.4; text-align: left; pointer-events: none;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.25); }
+.zoom-tip b { color: #fff; } .zoom-tip .k { color: #9ca3af; } .zoom-tip .why { color: #fcd34d; }
