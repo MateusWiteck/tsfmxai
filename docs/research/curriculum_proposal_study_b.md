@@ -239,10 +239,14 @@ backbone):
   em ~4% da perda total nas condições observadas, contra ~0,1% hoje.
 - **Mesma rampa do currículo (até τ = 0,5):** estrutura é aprendida quando
   os dados a mostram melhor; depois, previsão e dados naturais dominam.
-- **Limite conhecido:** o alvo do esqueleto fica num cone estreito (cosseno
+- **Correção (2026-11-25):** a verificação de
+  `equation_head_loss_proposal.md`, seção 4, mostrou que a raiz do teacher
+  distingue esqueletos (acerto top-1 1,000; cosseno mediano 0,11 entre
+  esqueletos diferentes). A frase seguinte, escrita antes, não se sustenta:
+  ~~o alvo do esqueleto fica num cone estreito (cosseno
   0,91 entre AR(1) e AR(1,4)), e prever a direção média já rende boa parte da
   recompensa. O novo peso aumenta a influência do termo sobre o backbone, mas
-  não muda esse limite.
+  não muda esse limite.~~
 
 ## 5. Etapa 0: medições de calibração (antes de qualquer treino)
 

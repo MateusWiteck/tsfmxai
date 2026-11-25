@@ -79,16 +79,34 @@ novo elas vão diferir, porque o esqueleto passa a influenciar o backbone):
 | τ ≈ 0,01 (L_sk ≈ 0,0113 nas runs anteriores) | ~11 | ≈ 3,9 | ≈ 0,09 |
 | Fim (L_sk ≈ 0,0087, w = 34,56) | ~7 | ≈ 0,30 | ≈ 0,02 |
 
-## 4. Verificação antes de treinar (recomendada)
+## 4. Verificação antes de treinar: feita, aprovada
 
-Poucos minutos de CPU, com o teacher congelado e sem dados reais: tirar
-5.000 esqueletos distintos do gerador, cada um com dois sorteios de
-coeficientes, e verificar se a raiz do teacher de um sorteio encontra, por
-cosseno, o mesmo esqueleto entre as raízes do outro.
+Regra: com acerto top-1 ≥ 0,5, o alvo distingue esqueletos e os treinos
+seguem; abaixo disso, aumentar o peso só empurraria o backbone para a
+direção média dos alvos.
 
-- Acerto top-1 ≥ 0,5: o alvo distingue esqueletos; seguir com os treinos.
-- Acerto top-1 < 0,5: aumentar o peso só empurraria o backbone para a
-  direção média dos alvos; os treinos não começam e o alvo é revisto.
+Executada em 2026-11-25, em CPU local, com o teacher congelado (encoder
+`6fc52c2d…`) e o amostrador do gerador na configuração dos braços com cabeça
+(`scripts/check_teacher_skeleton_retrieval.py`, sementes 0 e 2026). Para
+5.000 esqueletos canônicos distintos, cada equação foi codificada como
+gerada e com cada coeficiente multiplicado por um fator independente em
+[0,5; 1,5]; a raiz perturbada procura, por cosseno, a raiz original entre
+todas.
+
+| | Raiz crua (alvo do treino) | Centrada (só informação) |
+|---|---|---|
+| Acerto top-1 | **1,000** | 1,000 |
+| Cosseno, mesmo esqueleto (mediana) | 1,000 | 1,000 |
+| Cosseno entre esqueletos diferentes, mediana | **0,11** | −0,01 |
+| Cosseno entre esqueletos diferentes, percentil 95 | 0,51 | 0,44 |
+
+O acerto é 1,000 em todos os tratamentos (Shao–Wu 3.758, Jacobian 961, Heaps
+281) e faixas de operadores. **A raiz distingue esqueletos e quase não
+depende dos coeficientes.** O cosseno 0,91 entre AR(1) e AR(1,4) visto no
+notebook 10 era um par atípico, e não uma propriedade do alvo; a premissa de
+um cone estreito não se sustenta. Com cosseno ~0,58, a cabeça de peso 1 está
+aprendendo mal um alvo bom, que é o cenário em que aumentar o peso faz
+sentido.
 
 ## 5. Treinos
 
@@ -135,9 +153,10 @@ do notebook 10, para comparar com a cabeça de peso 1.
 - **w alto no início pode atrasar a previsão.** Com o peso caindo até τ = 0,5
   e a segunda metade com o esqueleto em ~4% da perda, o efeito líquido sobre a
   previsão é justamente o que o contraste mede.
-- **O alvo continua num cone estreito** (cosseno 0,91 entre AR(1) e
-  AR(1,4)). O novo peso aumenta a influência do termo, mas não muda esse
-  limite; a verificação da seção 4 diz se ainda há o que aprender.
+- **O peso pode não bastar.** A verificação da seção 4 mostra que o alvo
+  distingue esqueletos; se, mesmo com o novo peso, o cosseno da cabeça com o
+  alvo continuar perto de 0,58, o limite está na capacidade da cabeça ou no
+  que o backbone representa, e não no alvo.
 - **Uma seed por braço.** Diferenças de ~1–2% ficam dentro do que outra seed
   poderia mudar.
 - **Disco da VM02:** 20 GB livres com o corpus de 48 GB guardado; a run
