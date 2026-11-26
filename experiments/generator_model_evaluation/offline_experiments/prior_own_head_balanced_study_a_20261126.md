@@ -126,12 +126,48 @@ interpretação estão neles.
 - **AR(1) contra AR(1,4):** a cabeça acerta AR(1) em 14% das janelas (contra 0%) e AR(1,4) em 100%. Ela ainda escolhe quase sempre o segundo. No teacher, os dois têm cosseno 0,91 entre si.
 - **Decodificação de esqueletos:** o decoder adaptado a uma raiz falha até com a raiz verdadeira do teacher. Por isso esse teste não valida nenhuma das duas cabeças, e as duas decodificam quase tudo como o esqueleto vazio.
 
+## Recuperação de esqueletos por nível de ruído
+
+`scripts/check_head_skeleton_retrieval.py` amostra sistemas novos do gerador,
+na configuração dos braços com cabeça (split 7, que não é usado nem no treino
+nem na validação). São 50 batches por estágio: 4.760 canais AST com 4.174
+esqueletos distintos.
+
+Para cada canal, a cabeça prevê a raiz a partir do contexto. A galeria tem uma
+raiz do teacher por esqueleto distinto, e o acerto top-1 conta quando o
+esqueleto mais próximo, por cosseno, é o verdadeiro. Os resultados estão
+separados por r = σ da inovação / desvio do contexto, que é o σ que a cabeça
+aprende a prever. Nesta amostra, 66% dos canais têm r > 0,8. Saída:
+`outputs/equation_head_diagnostics/head_skeleton_retrieval_studyA.json`.
+
+| r (fração de ruído) | Canais | Top-1, peso 1 | Top-1, balanceado | Top-5, balanceado | Rank mediano, balanceado (de 4.174) | Cosseno com o alvo, balanceado |
+|---|---:|---:|---:|---:|---:|---:|
+| < 0,5 | 880 | 2,8% | **6,2%** | 23,5% | 27 | 0,79 |
+| 0,5–0,8 | 738 | 0,8% | 4,3% | 15,6% | 120 | 0,67 |
+| 0,8–0,95 | 959 | 0,1% | 0,9% | 4,3% | 318 | 0,54 |
+| ≥ 0,95 | 2.183 | 0,3% | 0,6% | 2,7% | 157 | 0,57 |
+| Todos | 4.760 | 0,8% | 2,3% | 8,9% | 139 | 0,62 |
+
+Referências: o acaso dá 0,02%, e responder sempre o esqueleto mais frequente
+dá 0,2%. A raiz do próprio teacher acerta 100%, mas esse teto é trivial,
+porque a galeria é feita dessas raízes.
+
+**A cabeça não recupera o esqueleto.** O acerto top-1 é de 2,3%, e o melhor
+caso, com canais pouco ruidosos, fica em 6,2%. O ruído é parte da explicação: o
+acerto cai de 6,2% (r < 0,5) para 0,6% (r ≥ 0,95), e dois terços dos canais do
+gerador têm r > 0,8. Nesses canais, a série observada carrega pouca informação
+sobre a equação. Mesmo nos canais pouco ruidosos, porém, a cabeça erra 94% das
+vezes. O ruído não explica tudo.
+
 ## Interpretação
 
-O peso balanceado fez a cabeça aprender mais do esqueleto: o cosseno
-sintético com o alvo subiu de 0,58 para 0,61, e as representações em dados
-reais ficaram menos colapsadas. Ainda assim, a cabeça não identifica o
-mecanismo no controle AR(1) contra AR(1,4).
+**O peso balanceado não tornou a cabeça útil para explicar.** O cosseno
+sintético com o alvo subiu de 0,58 para 0,61, as representações em dados
+reais ficaram menos colapsadas e o σ ficou um pouco mais preciso. Mas o
+objetivo da cabeça é identificar o esqueleto, e ela continua sem fazer isso:
+no controle AR(1) contra AR(1,4), acerta AR(1) em só 14% das janelas. Um
+cosseno maior com o alvo, sem recuperação correta, não conta como melhora da
+explicação.
 
 Na previsão, a mudança é pequena e de sinal misto:
 - **2019:** melhora de 0,2% a 0,8% sobre a cabeça de peso 1 e de 1,1% a 1,7% sobre o braço sem cabeça;
