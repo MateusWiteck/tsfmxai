@@ -57,6 +57,26 @@ estágio independente, o mínimo da perda de previsão foi 7,1217, no update
 315.000. O gráfico está em
 `outputs/equation_head_diagnostics/head_loss_balanced_vs_weight1.png`.
 
+**Cabeça de σ, conferência pareada.** Os dois runs usam o mesmo corpus de
+validação (o SHA-256 dos arquivos concatenados é igual). Por canal AST, comparamos o erro |log σ̂ − log σ| dos dois
+checkpoints finais (teste de Wilcoxon pareado):
+
+| Estágio | Canais | R² em log σ, peso 1 → balanceado | Mediana de \|σ̂/σ − 1\| | Balanceado melhor em | p |
+|---|---:|---:|---:|---:|---:|
+| Independente | 192 | 0,912 → 0,935 | 0,056 → 0,049 | 57% | 0,07 |
+| Correlacionado | 197 | 0,868 → 0,879 | 0,063 → 0,055 | 61% | 0,007 |
+
+A melhora se concentra nos canais com componente previsível (σ ≤ 0,8 no
+correlacionado: mediana 0,163 → 0,098, melhor em 71%, p = 0,012). Nos canais
+quase ruído (σ > 0,8), o erro já era pequeno (~4–5%) e o R² continua ≈ 0 ou
+negativo nas duas cabeças: nenhuma ordena o σ dentro desse grupo. São 64
+exemplos sintéticos e uma seed. Predições em
+`outputs/equation_head_diagnostics/noise_pred_Abal_{independent,correlated}.npz`.
+
+A curva de validação do esqueleto também oscila menos: o desvio entre pontos
+consecutivos do cosseno cai de 0,0126 para 0,0028 entre 150 mil updates e o fim
+do estágio independente, e de 0,0055 para 0,0013 no estágio correlacionado.
+
 ## Avaliação zero-shot
 
 O protocolo, as origens e a métrica são os do braço de peso 1: avaliação local
