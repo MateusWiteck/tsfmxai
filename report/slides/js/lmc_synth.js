@@ -446,6 +446,7 @@
     ["LMC-Synth", col.blue, ["1.0175", "1.2390", "1.080", "1.040", "1.041"], ["0.9584", "1.1800", "1.025", "0.985", "1.022"], "done"],
     ["Ours", col.ours, ["0.9265", "1.1417", "0.975", "0.952", "0.965"], ["0.9364", "1.1529", "0.985", "0.966", "0.975"], "done"],
     ["Ours + equation head", col.ours, ["0.9184", "1.1321", "0.974*", "0.962*", "0.971*"], ["0.9497", "1.1344", "0.979*", "0.960*", "0.983*"], "done"],
+    ["Ours + head, balanced", col.ours, ["0.9111", "1.1293", "0.976*", "0.967*", "0.975*"], [null, null, null, null, null], "A done · B queued"],
     ["Ours + curriculum", col.ours, Array(5).fill("n/a"), [null, null, null, null, null], "deferred"],
     ["Ours + head + curriculum", col.ours, Array(5).fill("n/a"), [null, null, null, null, null], "deferred"],
   ];
@@ -486,7 +487,7 @@
     });
 
     // table: relative MAE per study and dataset
-    const x0 = 20, y0 = 160, rowH = 44, armW = 222, cellW = 80, statusW = 150, tableW = armW + 10 * cellW + statusW;
+    const x0 = 20, y0 = 160, rowH = arms.length > 5 ? 36 : 44, armW = 222, cellW = 80, statusW = 150, tableW = armW + 10 * cellW + statusW;
     const colX = (j) => x0 + armW + j * cellW;
     ctx.globalAlpha = A(0.35, 0.5);
     ["Study A · equal exposure · offline", "Study B · equal time · on the fly"].forEach((h, k) => {
@@ -511,13 +512,13 @@
       const y = y0 + 70 + k * rowH;
       ctx.globalAlpha = A(0.45 + k * 0.06, 0.6 + k * 0.06);
       if (k % 2 === 0) { ctx.fillStyle = col.grey; ctx.fillRect(x0, y, tableW, rowH); }
-      text(ctx, r[0], x0 + 8, y + 28, 16, r[1], { weight: 700 });
+      text(ctx, r[0], x0 + 8, y + rowH - 16, 16, r[1], { weight: 700 });
       [...r[2], ...r[3]].forEach((v, j) => {
         const s = v === null ? "–" : v;
         const num = v !== null && v !== "n/a";
-        text(ctx, s, colX(j) + cellW / 2, y + 28, v === null ? 20 : 15, v === null ? RED : num ? col.ink : col.muted, { align: "center", weight: v === null ? 700 : 600 });
+        text(ctx, s, colX(j) + cellW / 2, y + rowH - 16, v === null ? 20 : 15, v === null ? RED : num ? col.ink : col.muted, { align: "center", weight: v === null ? 700 : 600 });
       });
-      text(ctx, r[4], colX(10) + statusW / 2, y + 28, 13.5, r[4].includes("done") ? col.teal : col.muted, { align: "center", weight: 600 });
+      text(ctx, r[4], colX(10) + statusW / 2, y + rowH - 16, 13.5, r[4].includes("done") ? col.teal : col.muted, { align: "center", weight: 600 });
       ctx.globalAlpha = 1;
     });
     // separator between the two studies
@@ -533,19 +534,20 @@
     ["LMC-Synth", col.blue, ["1.0175", "1.2390", "1.112", "1.044", "0.960"], ["0.9584", "1.1800", "1.043", "0.989", "0.967"], "done"],
     ["Ours", col.ours, ["0.9265", "1.1417", "0.987", "0.947", "0.932"], ["0.9364", "1.1529", "0.998", "0.963", "0.928"], "done"],
     ["Ours + equation head", col.ours, ["0.9184", "1.1321", "0.986", "0.957", "0.930"], ["0.9497", "1.1344", "0.993", "0.952", "0.938"], "done"],
+    ["Ours + head, balanced", col.ours, ["0.9111", "1.1293", "0.988", "0.963", "0.930"], [null, null, null, null, null], "A done · B queued"],
     ["Ours + curriculum", col.ours, Array(5).fill("n/a"), [null, null, null, null, null], "deferred"],
     ["Ours + head + curriculum", col.ours, Array(5).fill("n/a"), [null, null, null, null, null], "deferred"],
   ];
   const NOTES6 = ["Same origins and metric as the next slide, but each dataset limited to its first six channels: every model sees at most six series, all with a trained index. Red dash: not run yet.",
     "ETTh1/ETTh2: HUFL, HULL, MUFL, MULL, LUFL, LULL (OT, the usual target, is left out). Weather: p, T, Tpot, Tdew, rh, VPmax. Ibirapuera (5) and Bahia (4) are unchanged."];
   Z.mount({
-    id: "evalplan6", W, H, foot: "scripts/evaluate_benchmark_datasets.py --first-channels 6, local CPU, six final checkpoints on the usual test splits (117, 117 and 70 daily origins, chosen with all channels); outputs outputs/prior_baseline/benchmark_first6_zero_shot.json and benchmark_first6_studyB_head.json. 2019 cells as on the next slide.",
+    id: "evalplan6", W, H, foot: "scripts/evaluate_benchmark_datasets.py --first-channels 6, local CPU, seven final checkpoints on the usual test splits (117, 117 and 70 daily origins, chosen with all channels); outputs outputs/prior_baseline/benchmark_first6_zero_shot.json, benchmark_first6_studyB_head.json and benchmark_first6_studyA_head_balanced.json. 2019 cells as on the next slide.",
     steps: [{ narr: "Only the first six series", sub: "the same comparison with at most six channels per dataset, the width seen in training", dur: 7000 }],
     paint(ctx, step, p) { compare(ctx, p, ARMS6, ["Ibirapuera", "Bahia", "ETTh1 (6)", "ETTh2 (6)", "Weather (6)"], NOTES6); },
     tips: () => tableTips(["Ibirapuera", "Bahia", "ETTh1 (6)", "ETTh2 (6)", "Weather (6)"]),
   });
   Z.mount({
-    id: "evalplan", W, H, foot: "Design: report/english/chapters/experimental_design/foundation_prior_evaluation.tex. LMC rows: final checkpoints of the completed Study A and Study B runs, scripts/evaluate_lmc_checkpoints.py. Ours, Study A: the preliminary p = 0.50 run (same config and exposure), preliminary_hybrid_20261121.md. 255 origins at Ibirapuera, 357 in Bahia. ETTh1, ETTh2, Weather: usual test splits, 117, 117 and 70 daily origins, benchmark_datasets_zero_shot_20261122.md. Ours, Study B: prior_own_study_b_20261124.md, scripts/evaluate_real_2019.py. Ours + head: prior_own_head_study_a_20261124.md, prior_own_head_study_b_20261125.md.",
+    id: "evalplan", W, H, foot: "Design: report/english/chapters/experimental_design/foundation_prior_evaluation.tex. LMC rows: final checkpoints of the completed Study A and Study B runs, scripts/evaluate_lmc_checkpoints.py. Ours, Study A: the preliminary p = 0.50 run (same config and exposure), preliminary_hybrid_20261121.md. 255 origins at Ibirapuera, 357 in Bahia. ETTh1, ETTh2, Weather: usual test splits, 117, 117 and 70 daily origins, benchmark_datasets_zero_shot_20261122.md. Ours, Study B: prior_own_study_b_20261124.md, scripts/evaluate_real_2019.py. Ours + head: prior_own_head_study_a_20261124.md, prior_own_head_study_b_20261125.md. Ours + head, balanced: same head with the skeleton-loss weight scheduled 345.6 → 34.56 (docs/research/equation_head_loss_proposal.md), prior_own_head_balanced_study_a_20261126.md; exploratory, defined after synthetic diagnostics.",
     steps: [{ narr: "Our generator against LMC-Synth", sub: "same Chronos-2 from random weights, same budgets, zero-shot on five real datasets", dur: 7000 }],
     paint(ctx, step, p) { compare(ctx, p); },
     tips: () => tableTips(DATASETS),
