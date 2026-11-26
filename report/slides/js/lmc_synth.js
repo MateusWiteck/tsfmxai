@@ -446,7 +446,7 @@
     ["LMC-Synth", col.blue, ["1.0175", "1.2390", "1.080", "1.040", "1.041"], ["0.9584", "1.1800", "1.025", "0.985", "1.022"], "done"],
     ["Ours", col.ours, ["0.9265", "1.1417", "0.975", "0.952", "0.965"], ["0.9364", "1.1529", "0.985", "0.966", "0.975"], "done"],
     ["Ours + equation head", col.ours, ["0.9184", "1.1321", "0.974*", "0.962*", "0.971*"], ["0.9497", "1.1344", "0.979*", "0.960*", "0.983*"], "done"],
-    ["Ours + head, balanced", col.ours, ["0.9111", "1.1293", "0.976*", "0.967*", "0.975*"], [null, null, null, null, null], "A done · B queued"],
+    ["Ours + head, balanced", col.ours, ["0.9111", "1.1293", "0.976*", "0.967*", "0.975*"], [null, null, null, null, null], "A done · B running"],
     ["Ours + curriculum", col.ours, Array(5).fill("n/a"), [null, null, null, null, null], "deferred"],
     ["Ours + head + curriculum", col.ours, Array(5).fill("n/a"), [null, null, null, null, null], "deferred"],
   ];
@@ -534,7 +534,7 @@
     ["LMC-Synth", col.blue, ["1.0175", "1.2390", "1.112", "1.044", "0.960"], ["0.9584", "1.1800", "1.043", "0.989", "0.967"], "done"],
     ["Ours", col.ours, ["0.9265", "1.1417", "0.987", "0.947", "0.932"], ["0.9364", "1.1529", "0.998", "0.963", "0.928"], "done"],
     ["Ours + equation head", col.ours, ["0.9184", "1.1321", "0.986", "0.957", "0.930"], ["0.9497", "1.1344", "0.993", "0.952", "0.938"], "done"],
-    ["Ours + head, balanced", col.ours, ["0.9111", "1.1293", "0.988", "0.963", "0.930"], [null, null, null, null, null], "A done · B queued"],
+    ["Ours + head, balanced", col.ours, ["0.9111", "1.1293", "0.988", "0.963", "0.930"], [null, null, null, null, null], "A done · B running"],
     ["Ours + curriculum", col.ours, Array(5).fill("n/a"), [null, null, null, null, null], "deferred"],
     ["Ours + head + curriculum", col.ours, Array(5).fill("n/a"), [null, null, null, null, null], "deferred"],
   ];
