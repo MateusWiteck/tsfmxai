@@ -545,6 +545,72 @@ B: ours + both & \pending & \pending & \pending & \pending \\\bottomrule
 \end{tabular}
 \end{table}
 
+\paragraph{Exploratory variants of the equation head.} Two further Study~A
+head arms were defined after the synthetic diagnostics above, so their
+contrasts are exploratory. The \emph{balanced} arm keeps the corpus of the
+head arm and schedules the skeleton-loss weight from 345.6 to 34.56 over the
+run. The \emph{Heaps 90\%, $\sigma\div20$} arm keeps that schedule and
+changes the generator: channels that read only their own past are stabilized
+by Heaps with probability 0.9 (Jacobian 0.1), and the innovation standard
+deviation is drawn from $U(0.0005, 0.005)$ instead of $U(0.01, 0.1)$. It
+therefore has its own corpus (7,126,928 windows), and its contrasts mix the
+generator and the head; there is no arm without a head on this generator. The
+balanced schedule was also run in Study~B. Each run's validation curves are
+measured on its own validation corpus
+(Figure~\ref{fig:head-losses-all-runs}), so the final checkpoints were also
+evaluated on both Study~A validation corpora
+(Figure~\ref{fig:head-losses-cross}). Each head has the highest skeleton
+cosine on data from its own generator, and the $\sigma$ head does not
+transfer between generators. Skeleton identification remains poor
+(Table~\ref{tab:head-variants}). On fresh systems, top-1 retrieval of the
+true skeleton among 3,568 to 4,174 distinct skeletons is at most 6.9\%, and
+8.9\% for the channels whose innovation is less than half of the context
+scale. In forecasting, the Heaps~90\% arm has the lowest error of all Study~A
+arms on all five datasets. It improves over the balanced head by 0.1--5.1\%
+and over the arm without a head by 0.1--6.7\%, with the largest changes on
+Ibirapuera, ETTh2 and Weather. Because the generator changed, this gain is
+not evidence for the head. The records are
+\path{experiments/generator_model_evaluation/offline_experiments/prior_own_head_balanced_study_a_20261126.md},
+\path{experiments/generator_model_evaluation/online_techniques/prior_own_head_balanced_study_b_20261127.md}
+and
+\path{experiments/generator_model_evaluation/offline_experiments/prior_own_head_heaps90_noise005_study_a_20261130.md}.
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{3.5pt}
+\caption{Exploratory equation-head variants in Study~A. Relative MAE as in
+Tables~\ref{tab:lmc-dataset-relative-mae} and~\ref{tab:benchmark-zero-shot}, with the index of channels beyond
+the sixth set to zero; retrieval is top-1 identification of the generating
+skeleton by the head on 4,760 fresh AST channels from the original and from the
+new generator. The Heaps~90\%, $\sigma\div20$ run uses the balanced head.}
+\label{tab:head-variants}
+\begin{tabular}{lccccccc}\toprule
+ & \multicolumn{2}{c}{Top-1 retrieval} & \multicolumn{5}{c}{Relative MAE} \\
+Run & orig. & new & Ibirapuera & Bahia & ETTh1 & ETTh2 & Weather \\\midrule
+A: ours, no head & -- & -- & 0.9265 & 1.1417 & 0.9752 & 0.9522 & 0.9645 \\
+A: head, weight 1 & 0.8\% & 1.8\% & 0.9184 & 1.1321 & 0.9743 & 0.9620 & 0.9707 \\
+A: head, balanced & 2.3\% & 4.0\% & 0.9111 & 1.1293 & 0.9764 & 0.9670 & 0.9745 \\
+A: Heaps 90\%, $\sigma\div20$ & 2.0\% & 6.9\% & 0.8645 & 1.1278 & 0.9742 & 0.9259 & 0.9243 \\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/generated/head_losses_all_runs.pdf}
+\caption{Synthetic validation of the equation-head runs in Studies~A and~B,
+each on its own fixed validation corpus (64 examples per point). The dashed
+run uses the changed generator, so its curves are on different data.}
+\label{fig:head-losses-all-runs}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/generated/head_losses_cross_evaluation.pdf}
+\caption{Final Study~A head checkpoints evaluated on both validation corpora:
+the original generator (shared by the weight-1 and balanced runs) and the
+Heaps~90\%, $\sigma\div20$ generator.}
+\label{fig:head-losses-cross}
+\end{figure}
+
 These 2019 scores are exploratory. Daily forecast windows overlap, so
 the window count is not a count of independent trials. The DLinear training
 cap was revised after preliminary inspection of 2019 outcomes, although

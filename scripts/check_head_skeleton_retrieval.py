@@ -10,7 +10,9 @@ channel is unpredictable noise.
 
 Reference rows: the teacher's own root (ceiling) and always answering the most frequent skeleton.
 
-Usage: python scripts/check_head_skeleton_retrieval.py OUT.json LABEL=TRAIN_DIR [LABEL=TRAIN_DIR ...]
+Usage: python scripts/check_head_skeleton_retrieval.py [--config CONFIG] OUT.json LABEL=TRAIN_DIR [...]
+CONFIG defaults to configs/experiments/prior_baseline_frozen_head.json (the generator of the
+first head arms); pass the config of another head arm to sample from its generator.
 """
 import json
 import sys
@@ -33,8 +35,12 @@ BINS = [(0.0, 0.5), (0.5, 0.8), (0.8, 0.95), (0.95, 10.0)]
 torch.manual_seed(0)
 torch.set_num_threads(6)
 
-out_path, specs = sys.argv[1], [s.split("=", 1) for s in sys.argv[2:]]
-protocol = PriorProtocol.read("configs/experiments/prior_baseline_frozen_head.json")
+arguments = sys.argv[1:]
+config = "configs/experiments/prior_baseline_frozen_head.json"
+if arguments[0] == "--config":
+    config, arguments = arguments[1], arguments[2:]
+out_path, specs = arguments[0], [s.split("=", 1) for s in arguments[1:]]
+protocol = PriorProtocol.read(config)
 teacher = EquationTargetTeacher("outputs/teacher_release_six_series_mixed/models", "")
 
 # 1. sample batches, teacher targets and skeleton keys
@@ -111,7 +117,7 @@ for name, train in specs:
     results[name] = summarize(*score(np.concatenate(predicted)))
     print(name, json.dumps(results[name]["all"]), flush=True)
 
-report = {"batches_per_stage": BATCHES, "split": SPLIT, "ast_channels": len(keys),
+report = {"config": config, "batches_per_stage": BATCHES, "split": SPLIT, "ast_channels": len(keys),
           "distinct_skeletons": len(names), "chance_top1": 1 / len(names),
           "most_frequent_skeleton_share": counts.most_common(1)[0][1] / len(keys),
           "share_r_above_0_8": float((ratio > 0.8).mean()),
