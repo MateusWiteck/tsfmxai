@@ -588,10 +588,17 @@ def run(protocol, arm, study, upstream, output, *, corpus=None, resume=False,
     disk_free_at_start = shutil.disk_usage(output).free
     if study == "controlled":
         manifest = json.loads((Path(corpus) / "manifest.json").read_text(encoding="utf-8"))
+        corpus_head = manifest.get("equation_head", False)
+        # A head corpus holds the same windows plus teacher targets, so a run
+        # without the head may reuse it (the targets are ignored); the reverse
+        # lacks the targets and is refused.
         if (manifest["arm"] != arm
                 or corpus_fields(manifest["protocol"], arm) != corpus_fields(protocol, arm)
-                or manifest.get("equation_head", False) != equation_head):
+                or (equation_head and not corpus_head)):
             raise ValueError("Corpus provenance does not match the run")
+        if corpus_head and not equation_head:
+            # Only added when used, so earlier runs keep resumable signatures.
+            signature["corpus_equation_head"] = True
         if equation_head and (manifest["teacher"]["source"] != teacher_source or
                               manifest["teacher"]["revision"] != (teacher_revision or "")):
             raise ValueError("Teacher provenance does not match the corpus")

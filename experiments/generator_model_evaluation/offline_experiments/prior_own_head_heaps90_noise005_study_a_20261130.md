@@ -1,5 +1,10 @@
 # Estudo A: equation head balanceada com gerador Heaps 90% e ruído ×0,05
 
+> **Este braço foi treinado COM a equation head** (cronograma balanceado) e com
+> o índice de canal. O controle no mesmo corpus **sem** cabeça e sem índice
+> (`configs/experiments/prior_baseline_heaps90_noise005.json`) foi lançado em
+> 2026-11-30 para separar o efeito do gerador do efeito da cabeça.
+
 ## Pergunta e hipótese
 
 Os braços com equation head

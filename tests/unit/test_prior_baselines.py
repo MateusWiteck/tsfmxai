@@ -110,6 +110,28 @@ def test_equation_head_corpus_masks_kernel_channels_and_trains(tmp_path):
     assert (tmp_path / "train" / "model_final" / "auxiliary_heads.pt").exists()
 
 
+def test_run_without_head_reuses_head_corpus_but_not_the_reverse(tmp_path):
+    source = tiny_teacher(tmp_path)
+    values = small_protocol(tmp_path).__dict__
+    head_protocol = PriorProtocol(**{**values, "backbone_channel_embedding": True})
+    head_corpus = tmp_path / "head_corpus"
+    prepare_corpus(head_protocol, "own", None, head_corpus, equation_head=True,
+                   teacher_source=str(source.parent))
+    # The no-head arm uses the plain backbone; backbone fields do not define the data.
+    plain = PriorProtocol(**values)
+    result = run(plain, "own", "controlled", None, tmp_path / "plain", corpus=head_corpus,
+                 device="cpu", tiny=True)
+    assert result["updates"] == 2
+    assert result["signature"]["corpus_equation_head"] is True
+    assert result["signature"]["equation_head"] is False
+    assert not (tmp_path / "plain" / "model_final" / "auxiliary_heads.pt").exists()
+    plain_corpus = tmp_path / "plain_corpus"
+    prepare_corpus(head_protocol, "own", None, plain_corpus)
+    with pytest.raises(ValueError, match="provenance"):
+        run(head_protocol, "own", "controlled", None, tmp_path / "head", corpus=plain_corpus,
+            device="cpu", tiny=True, equation_head=True, teacher_source=str(source.parent))
+
+
 def test_curriculum_and_mixed_control_reorder_same_examples():
     import hashlib
     from tsfmxai.datasets.online import OnlineBatchDataset

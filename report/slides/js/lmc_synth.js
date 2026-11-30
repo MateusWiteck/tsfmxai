@@ -447,7 +447,8 @@
     ["Ours", col.ours, ["0.9265", "1.1417", "0.975", "0.952", "0.965"], ["0.9364", "1.1529", "0.985", "0.966", "0.975"], "done"],
     ["Ours + equation head", col.ours, ["0.9184", "1.1321", "0.974*", "0.962*", "0.971*"], ["0.9497", "1.1344", "0.979*", "0.960*", "0.983*"], "done"],
     ["Ours + head, balanced", col.ours, ["0.9111", "1.1293", "0.976*", "0.967*", "0.975*"], ["0.9338", "1.1156", "0.979*", "0.965*", "0.974*"], "done"],
-    ["Ours + head, Heaps 90%, σ÷20", col.ours, ["0.8645", "1.1278", "0.974*", "0.926*", "0.924*"], [null, null, null, null, null], "A done · B not run"],
+    ["Heaps 90%, σ÷20 + head", col.ours, ["0.8645", "1.1278", "0.974*", "0.926*", "0.924*"], [null, null, null, null, null], "A done · B not run"],
+    ["Heaps 90%, σ÷20, no head", col.ours, [null, null, null, null, null], [null, null, null, null, null], "A running · B not run"],
     ["Ours + curriculum", col.ours, Array(5).fill("n/a"), [null, null, null, null, null], "deferred"],
     ["Ours + head + curriculum", col.ours, Array(5).fill("n/a"), [null, null, null, null, null], "deferred"],
   ];
@@ -488,7 +489,7 @@
     });
 
     // table: relative MAE per study and dataset
-    const x0 = 20, y0 = 160, rowH = arms.length > 6 ? 31 : arms.length > 5 ? 36 : 44, armW = 222, cellW = 80, statusW = 150, tableW = armW + 10 * cellW + statusW;
+    const x0 = 20, y0 = 160, rowH = arms.length > 7 ? 27 : arms.length > 6 ? 31 : arms.length > 5 ? 36 : 44, armW = 222, cellW = 80, statusW = 150, tableW = armW + 10 * cellW + statusW;
     const colX = (j) => x0 + armW + j * cellW;
     ctx.globalAlpha = A(0.35, 0.5);
     ["Study A · equal exposure · offline", "Study B · equal time · on the fly"].forEach((h, k) => {
@@ -536,7 +537,8 @@
     ["Ours", col.ours, ["0.9265", "1.1417", "0.987", "0.947", "0.932"], ["0.9364", "1.1529", "0.998", "0.963", "0.928"], "done"],
     ["Ours + equation head", col.ours, ["0.9184", "1.1321", "0.986", "0.957", "0.930"], ["0.9497", "1.1344", "0.993", "0.952", "0.938"], "done"],
     ["Ours + head, balanced", col.ours, ["0.9111", "1.1293", "0.988", "0.963", "0.930"], ["0.9338", "1.1156", "0.990", "0.956", "0.929"], "done"],
-    ["Ours + head, Heaps 90%, σ÷20", col.ours, ["0.8645", "1.1278", "0.986", "0.918", "0.946"], [null, null, null, null, null], "A done · B not run"],
+    ["Heaps 90%, σ÷20 + head", col.ours, ["0.8645", "1.1278", "0.986", "0.918", "0.946"], [null, null, null, null, null], "A done · B not run"],
+    ["Heaps 90%, σ÷20, no head", col.ours, [null, null, null, null, null], [null, null, null, null, null], "A running · B not run"],
     ["Ours + curriculum", col.ours, Array(5).fill("n/a"), [null, null, null, null, null], "deferred"],
     ["Ours + head + curriculum", col.ours, Array(5).fill("n/a"), [null, null, null, null, null], "deferred"],
   ];
@@ -549,7 +551,7 @@
     tips: () => tableTips(["Ibirapuera", "Bahia", "ETTh1 (6)", "ETTh2 (6)", "Weather (6)"]),
   });
   Z.mount({
-    id: "evalplan", W, H, foot: "Design: report/english/chapters/experimental_design/foundation_prior_evaluation.tex. LMC rows: final checkpoints of the completed Study A and Study B runs, scripts/evaluate_lmc_checkpoints.py. Ours, Study A: the preliminary p = 0.50 run (same config and exposure), preliminary_hybrid_20261121.md. 255 origins at Ibirapuera, 357 in Bahia. ETTh1, ETTh2, Weather: usual test splits, 117, 117 and 70 daily origins, benchmark_datasets_zero_shot_20261122.md. Ours, Study B: prior_own_study_b_20261124.md, scripts/evaluate_real_2019.py. Ours + head: prior_own_head_study_a_20261124.md, prior_own_head_study_b_20261125.md. Ours + head, balanced: same head with the skeleton-loss weight scheduled 345.6 → 34.56 (docs/research/equation_head_loss_proposal.md), prior_own_head_balanced_study_a_20261126.md, prior_own_head_balanced_study_b_20261127.md; exploratory, defined after synthetic diagnostics Ours + head, Heaps 90%, σ÷20: the balanced head with a changed generator (self-only channels Heaps 0.9 / Jacobian 0.1, innovation σ 20 times smaller), its own corpus, prior_own_head_heaps90_noise005_study_a_20261130.md; exploratory, and the change is in the generator, so it does not isolate the head.",
+    id: "evalplan", W, H, foot: "Design: report/english/chapters/experimental_design/foundation_prior_evaluation.tex. LMC rows: final checkpoints of the completed Study A and Study B runs, scripts/evaluate_lmc_checkpoints.py. Ours, Study A: the preliminary p = 0.50 run (same config and exposure), preliminary_hybrid_20261121.md. 255 origins at Ibirapuera, 357 in Bahia. ETTh1, ETTh2, Weather: usual test splits, 117, 117 and 70 daily origins, benchmark_datasets_zero_shot_20261122.md. Ours, Study B: prior_own_study_b_20261124.md, scripts/evaluate_real_2019.py. Ours + head: prior_own_head_study_a_20261124.md, prior_own_head_study_b_20261125.md. Ours + head, balanced: same head with the skeleton-loss weight scheduled 345.6 → 34.56 (docs/research/equation_head_loss_proposal.md), prior_own_head_balanced_study_a_20261126.md, prior_own_head_balanced_study_b_20261127.md; exploratory, defined after synthetic diagnostics Heaps 90%, σ÷20 + head: the balanced equation head (with channel index) trained on a changed generator (self-only channels Heaps 0.9 / Jacobian 0.1, innovation σ 20 times smaller), its own corpus, prior_own_head_heaps90_noise005_study_a_20261130.md; exploratory, and the change is in the generator, so it does not isolate the head. Heaps 90%, σ÷20, no head: the same corpus without the head or channel index, the control that separates generator and head.",
     steps: [{ narr: "Our generator against LMC-Synth", sub: "same Chronos-2 from random weights, same budgets, zero-shot on five real datasets", dur: 7000 }],
     paint(ctx, step, p) { compare(ctx, p); },
     tips: () => tableTips(DATASETS),

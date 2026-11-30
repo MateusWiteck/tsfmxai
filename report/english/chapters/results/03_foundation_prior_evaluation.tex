@@ -554,7 +554,8 @@ changes the generator: channels that read only their own past are stabilized
 by Heaps with probability 0.9 (Jacobian 0.1), and the innovation standard
 deviation is drawn from $U(0.0005, 0.005)$ instead of $U(0.01, 0.1)$. It
 therefore has its own corpus (7,126,928 windows), and its contrasts mix the
-generator and the head; there is no arm without a head on this generator. The
+generator and the head. A control on the same corpus without the head and
+channel index is running and will separate the two. The
 balanced schedule was also run in Study~B. Each run's validation curves are
 measured on its own validation corpus
 (Figure~\ref{fig:head-losses-all-runs}), so the final checkpoints were also
@@ -565,7 +566,7 @@ transfer between generators. Skeleton identification remains poor
 (Table~\ref{tab:head-variants}). On fresh systems, top-1 retrieval of the
 true skeleton among 3,568 to 4,174 distinct skeletons is at most 6.9\%, and
 8.9\% for the channels whose innovation is less than half of the context
-scale. In forecasting, the Heaps~90\% arm has the lowest error of all Study~A
+scale. In forecasting, the Heaps~90\% arm with the head has the lowest error of all Study~A
 arms on all five datasets. It improves over the balanced head by 0.1--5.1\%
 and over the arm without a head by 0.1--6.7\%, with the largest changes on
 Ibirapuera, ETTh2 and Weather. Because the generator changed, this gain is
@@ -581,15 +582,17 @@ and
 Tables~\ref{tab:lmc-dataset-relative-mae} and~\ref{tab:benchmark-zero-shot}, with the index of channels beyond
 the sixth set to zero; retrieval is top-1 identification of the generating
 skeleton by the head on 4,760 fresh AST channels from the original and from the
-new generator. The Heaps~90\%, $\sigma\div20$ run uses the balanced head.}
+new generator (Heaps~90\%, $\sigma\div20$). Rows with a head also have the
+channel index; rows without a head use the unmodified Chronos-2.}
 \label{tab:head-variants}
-\begin{tabular}{lccccccc}\toprule
- & \multicolumn{2}{c}{Top-1 retrieval} & \multicolumn{5}{c}{Relative MAE} \\
-Run & orig. & new & Ibirapuera & Bahia & ETTh1 & ETTh2 & Weather \\\midrule
-A: ours, no head & -- & -- & 0.9265 & 1.1417 & 0.9752 & 0.9522 & 0.9645 \\
-A: head, weight 1 & 0.8\% & 1.8\% & 0.9184 & 1.1321 & 0.9743 & 0.9620 & 0.9707 \\
-A: head, balanced & 2.3\% & 4.0\% & 0.9111 & 1.1293 & 0.9764 & 0.9670 & 0.9745 \\
-A: Heaps 90\%, $\sigma\div20$ & 2.0\% & 6.9\% & 0.8645 & 1.1278 & 0.9742 & 0.9259 & 0.9243 \\\bottomrule
+\begin{tabular}{llccccccc}\toprule
+ & & \multicolumn{2}{c}{Top-1 retrieval} & \multicolumn{5}{c}{Relative MAE} \\
+Generator & Equation head & orig. & new & Ibirapuera & Bahia & ETTh1 & ETTh2 & Weather \\\midrule
+original & none & -- & -- & 0.9265 & 1.1417 & 0.9752 & 0.9522 & 0.9645 \\
+original & weight 1 & 0.8\% & 1.8\% & 0.9184 & 1.1321 & 0.9743 & 0.9620 & 0.9707 \\
+original & balanced & 2.3\% & 4.0\% & 0.9111 & 1.1293 & 0.9764 & 0.9670 & 0.9745 \\
+Heaps 90\%, $\sigma\div20$ & balanced & 2.0\% & 6.9\% & 0.8645 & 1.1278 & 0.9742 & 0.9259 & 0.9243 \\
+Heaps 90\%, $\sigma\div20$ & none & -- & -- & \pending & \pending & \pending & \pending & \pending \\\bottomrule
 \end{tabular}
 \end{table}
 

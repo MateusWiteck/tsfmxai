@@ -681,7 +681,8 @@
         <tr><td class="ours"><b>Ours</b></td><td>AST systems + 50% KernelSynth channels (the p = 0.50 run)</td><td><b>done</b> &middot; 12.97 h</td></tr>
         <tr><td class="ours"><b>Ours + equation head</b></td><td>same windows, plus teacher targets and channel index</td><td><b>done</b> &middot; 12.77 h</td></tr>
         <tr><td class="ours"><b>Ours + head, balanced</b></td><td>same corpus; skeleton-loss weight 345.6 &rarr; 34.56 over the run</td><td><b>done</b> &middot; 12.81 h</td></tr>
-        <tr><td class="ours"><b>Ours + head, Heaps 90%, &sigma;&divide;20</b></td><td>balanced head; generator with Heaps for 90% of self-only channels and 20&times; smaller noise (own corpus)</td><td><b>done</b> &middot; 12.79 h (resumed after a VM shutdown)</td></tr>
+        <tr><td class="ours"><b>Heaps 90%, &sigma;&divide;20 + head</b></td><td><b>with</b> the balanced equation head; generator with Heaps for 90% of self-only channels and 20&times; smaller noise (own corpus)</td><td><b>done</b> &middot; 12.79 h (resumed after a VM shutdown)</td></tr>
+        <tr><td class="ours"><b>Heaps 90%, &sigma;&divide;20, no head</b></td><td><b>without</b> head or channel index, same corpus: separates generator from head</td><td>running</td></tr>
       </tbody>
     </table>
     <p style="font-size:0.42em;margin-top:8px;color:var(--muted)">Design: report Section &ldquo;Synthetic generators as forecasting priors&rdquo;, paragraph Study A. Budget from the pinned TimePFN banks: 5,551,945 and 1,575,000 windows in full batches.</p>
