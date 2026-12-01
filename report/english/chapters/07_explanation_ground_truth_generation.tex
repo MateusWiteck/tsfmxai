@@ -1,5 +1,21 @@
 \section{Explanation Ground-Truth Generation}
 \label{sec:ground-truth-generation}
+
+The retained equation serves two roles in the implemented experiments.
+For the synthetic explanation benchmark, its source-channel and lag
+occurrences define a set of direct dependencies. For auxiliary supervision,
+an encoder maps the equation structure to a numerical target associated
+with the corresponding channel. The training and evaluation protocols
+specify which of these objects is used in each comparison.
+
+Figure~\ref{fig:chronos2-modification} shows where channel embeddings and the equation head enter Chronos-2.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=0.75\textheight,keepaspectratio]{../diagrams/pdf/chronos2_modification.pdf}
+\caption{Chronos-2 with auxiliary equation supervision. Channel embeddings enter before attention, and the shared encoder feeds both heads.}
+\label{fig:chronos2-modification}
+\end{figure}
+
 %
 % PURPOSE OF THIS CHAPTER
 % Define every explanation reference produced from the known generator, its

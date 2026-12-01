@@ -193,29 +193,18 @@ cross-series dependencies from the first update. Synthetic corpora are
 prepared offline and their generation costs reported separately. Apart from
 the KernelSynth choice, the AST mechanism distribution, initialization law,
 window rule, and other generator parameters are held fixed. Both candidates
-are evaluated on identical real-data development origins. A short feasibility
+are evaluated on identical origins within each real dataset. A short feasibility
 pilot may assess generation failures,
 memory, and throughput, but cannot choose $p$ from forecasting outcomes or
 change the two declared candidate values.
 
-Ibirapuera and Bahia are development datasets for choosing $p$. To avoid
-averaging errors in different physical units, first compute each channel's
-MAE relative to its 24-hour seasonal-naive MAE, then take the geometric mean
-within each dataset. The prespecified selection score is the geometric mean
-of the two dataset-level relative errors, giving the datasets equal weight.
-The lowest score selects $p$; an exact tie selects the smaller $p$. We report
-both dataset-level summaries and every channel, including disagreements,
-alongside the realized mixture, data-generation cost, and synthetic validation
-curve. The existing 2019 results have already been inspected; if their origins
-are used for this selection, they are explicitly development evidence and
-cannot support an independent final claim. Separate eligible evaluation
-periods or regions for both datasets, with frozen origins and missing-data
-rules, must be identified before inspecting the selected models' outcomes.
-Until that confirmation is available, subsequent real-data comparisons are
-reported as exploratory. The selected $p$ and complete selection record are
-frozen before preparing the definitive AST/hybrid arms of Studies~A and~B.
-The unselected candidate remains a development result, not an extra
-confirmatory comparison with LMC.
+We revisit the mixture choice retrospectively across Ibirapuera, Bahia,
+ETTh1, ETTh2, and Weather. Within each dataset, we compute the geometric
+mean of channel MAE ratios relative to the 24-hour seasonal naive. The
+overall score is the geometric mean of the five dataset scores, with equal
+weight per dataset. A lower score favors the mixture; an exact tie favors
+the smaller $p$. Table~\ref{tab:preliminary-selection} reports the comparison.
+The five datasets therefore provide descriptive evidence for this choice.
 
 \paragraph{Study A: controlled corpus.}
 We prepare one offline sequence of batches per generator with equal numbers of

@@ -1,0 +1,6 @@
+use Cwd qw(abs_path);
+
+my $root = abs_path('../..');
+$out_dir = "$root/outputs/brazil_standard";
+my $separator = ($^O eq 'MSWin32') ? ';' : ':';
+$ENV{'BIBINPUTS'} = "$root/references" . $separator . ($ENV{'BIBINPUTS'} // '');

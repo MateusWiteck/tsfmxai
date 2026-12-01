@@ -1,0 +1,136 @@
+% Figure 3: how the hybrid multivariate generator samples one training system, step by step.
+% Facts checked against src/tsfmxai/generators/multiseries.py, generators/hybrid.py,
+% generators/initialization.py and configs/experiments/prior_baseline_frozen.json.
+\documentclass[tikz,border=6pt]{standalone}
+\input{diagram_style}
+
+\tikzset{
+  chan/.style={circle, draw=inkc, line width=0.8pt, fill=white, inner sep=0pt,
+    minimum size=0.4cm, font=\tiny},
+  kchan/.style={chan, draw=datadraw, fill=datadraw!20, text=datadraw},
+  option/.style={draw=black!55, line width=0.6pt, rounded corners=5pt, fill=white},
+}
+% self-dependency loop above a node
+\newcommand{\selfloop}[1]{\draw[dep] (#1.115) to[out=115, in=65, looseness=7] (#1.65);}
+
+\begin{document}
+\begin{tikzpicture}[font=\small]
+
+% ===================== 1 · topology =====================
+\card{topo}{0}{-1.8}{3.6}{3.6}{black}{1 $\cdot$ TOPOLOGY}
+\node[kchan] (X) at (0.55,0.6) {X};
+\node[chan]  (Y) at (1.75,0.6) {Y};
+\node[chan]  (Z) at (2.95,0.6) {Z};
+\node[chan]  (W) at (2.35,0.0) {W};
+\draw[dep] (X) -- (Y);
+\draw[dep] (Y) -- (Z);
+\draw[dep] (Y) -- (W);
+\selfloop{Y}\selfloop{Z}
+\draw[dep] (W.25) to[out=25, in=-25, looseness=7] (W.-25);
+\node[lab, align=center] at (1.8,-0.83) {random channel order; each\\recurrent channel reads itself\\and 0--2 other channels};
+\node[lab, font=\tiny, align=center] at (1.8,-1.53) {options: independent, linked chain,\\previous chain, random (used)};
+
+% ===================== 2 · channel family =====================
+\card{fam}{4.1}{-1.8}{3.4}{3.6}{black}{2 $\cdot$ CHANNEL\\FAMILY}
+\draw[option] (4.3,0.5) rectangle (7.3,0.95);
+\draw[datadraw, line width=1pt, domain=0:0.55, samples=30, smooth] plot ({4.42+\x}, {0.725+0.1*sin(600*\x)+0.04*sin(1500*\x)});
+\node[font=\scriptsize, anchor=west] at (5.05,0.725) {KernelSynth 50\%};
+\draw[option] (4.3,-0.15) rectangle (7.3,0.3);
+\treeicon{4.68}{0.075}{0.3}{inkc}
+\node[font=\scriptsize, anchor=west] at (5.05,0.075) {equation 50\%};
+\node[lab, align=center] at (5.8,-0.85) {KernelSynth channels have\\no equation, but recurrent\\channels can read them};
+
+% ===================== 3 · stabilization rule =====================
+\card{stab}{8.0}{-1.8}{3.8}{3.6}{black}{3 $\cdot$ STABILIZATION}
+\node[chan, minimum size=0.28cm] (s1) at (8.25,0.75) {};
+\node[chan, minimum size=0.28cm] (t1) at (9.0,0.75) {};
+\draw[dep] (s1) -- (t1);
+\node[font=\scriptsize, anchor=west] at (9.2,0.75) {$\to$ Shao--Wu};
+\shieldicon{11.45}{0.75}{0.34}
+\node[chan, minimum size=0.28cm] (t2) at (8.62,-0.2) {};
+\draw[dep] (t2.115) to[out=115, in=65, looseness=7] (t2.65);
+\node[font=\scriptsize, anchor=west, align=left] at (9.2,-0.1) {$\to$ Jacobian or\\\phantom{$\to$ }Heaps (50/50)};
+\shieldicon{11.45}{-0.1}{0.34}
+\node[lab, align=center] at (9.9,-0.92) {the method follows\\the dependencies};
+\node[lab, font=\tiny] at (9.9,-1.4) {original AST: reference only, not trained on};
+
+% ===================== 4 · equation and noise =====================
+\card{eqn}{12.3}{-1.8}{3.4}{3.6}{black}{4 $\cdot$ EQUATION\\AND NOISE}
+\treeicon{14.95}{1.12}{0.42}{inkc}
+\node[font=\scriptsize, text=inkc, anchor=north west, align=left] at (12.5,0.62)
+  {1--6 operators, lags 1--16\\
+   degree $\le 4$, $|\theta|\in[0.05,1]$\\
+   own past weighted 3\,:\,1\\
+   noise $\sigma\sim U(0.01,\,0.1)$\\
+   Heaps: VAR on a sampled\\lag support};
+
+% ===================== 5 · simulation =====================
+\card{sim}{16.2}{-1.8}{4.4}{3.6}{black}{5 $\cdot$ SIMULATION}
+\begin{scope}[xshift=0.6cm]
+  \foreach \y in {1.0, 0.35, -0.3} { \draw[black!15] (16.15,\y) -- (19.75,\y); }
+  \draw[datadraw, line width=1.1pt, domain=16.15:19.75, samples=60, smooth] plot (\x, {1.0+0.22*sin(150*(\x-16.15))});
+  \draw[inkc, line width=1.1pt, domain=16.15:19.75, samples=60, smooth] plot (\x, {0.35+0.22*sin(150*(\x-16.75))});
+  \draw[inkc!60, line width=1.1pt, domain=16.15:19.75, samples=60, smooth] plot (\x, {-0.3+0.17*sin(320*(\x-16.15)+40)});
+  \node[lab, anchor=east] at (16.1,1.0) {$X$};
+  \node[lab, anchor=east] at (16.1,0.35) {$Y$};
+  \node[lab, anchor=east] at (16.1,-0.3) {$Z$};
+  % X -> Y -> Z directly; X reaches Z only through Y (chain)
+  \draw[dep, shorten >=2pt, shorten <=2pt] (17.2,1.084) -- (17.8,0.434);
+  \draw[dep, shorten >=2pt, shorten <=2pt] (17.8,0.434) -- (18.1,-0.441);
+  \draw[chain, shorten >=2pt, shorten <=2pt] (17.2,1.084) to[out=-150, in=145] (18.1,-0.441);
+  \fill[fill=depgreen] (17.2,1.084) circle (1.5pt) (17.8,0.434) circle (1.5pt);
+  \filldraw[draw=depgreen, fill=white, line width=0.8pt] (18.1,-0.441) circle (1.8pt);
+  \node[font=\tiny, text=depgreen, fill=white, inner sep=1pt] at (16.72,-0.02) {chain};
+\end{scope}
+\node[lab, align=center] at (18.4,-1.08) {random initial history, 192 steps;\\all channels updated together};
+
+% ===================== 6 · training window =====================
+\card{win}{21.1}{-1.8}{4.0}{3.6}{black}{6 $\cdot$ TRAINING WINDOW}
+\fill[oursfill] (21.35,-0.55) rectangle (21.8,1.15);
+\draw[datadraw, dashed, line width=0.7pt] (23.35,-0.55) -- (23.35,1.15);
+\foreach \y/\a/\f in {0.85/0.13/420, 0.3/0.15/300, -0.25/0.12/520} {
+  \draw[inkc!70, line width=0.9pt, domain=0:2.0, samples=40, smooth] plot ({21.35+\x}, {\y+\a*sin(\f*\x)});
+  \draw[datadraw, line width=1.3pt, domain=2.0:3.5, samples=30, smooth] plot ({21.35+\x}, {\y+\a*sin(\f*\x)});
+}
+\node[font=\scriptsize, text=ours] at (21.5,-0.8) {initial};
+\node[lab] at (22.65,-0.8) {context 96};
+\node[font=\scriptsize, text=datadraw] at (24.15,-0.8) {horizon 96};
+\node[lab] at (23.1,-1.28) {a new system for every window};
+
+% ===================== top lane: what the recorded equation gives =====================
+\card{rec}{12.3}{2.4}{3.4}{2.4}{black}{RECORDED\\EQUATIONS}
+\treeicon{13.85}{3.55}{0.55}{inkc}
+\node[lab, align=center] at (14.0,2.78) {executed AST, seed,\\certificate, noise $\sigma$};
+
+\card{dc}{16.2}{2.4}{4.4}{2.4}{black}{DIRECT VS CHAIN}
+\node[kchan] (dX) at (16.95,3.75) {X};
+\node[chan]  (dY) at (18.4,3.75) {Y};
+\node[chan]  (dZ) at (19.85,3.75) {Z};
+\draw[dep] (dX) -- (dY);
+\draw[dep] (dY) -- (dZ);
+\draw[chain] (dX.south) to[out=-35, in=-145] (dZ.south);
+\node[lab, font=\tiny, align=center] at (18.4,2.75) {solid: direct parents, read from the equation\\dashed: chain through $Y$, outside the direct reference};
+
+\card{uses}{21.1}{2.4}{4.0}{2.4}{black}{USES OF THE EQUATION}
+\vectoricon{21.6}{3.2}{accent}
+\node[lab] at (22.1,2.75) {teacher target};
+\magnifiericon{24.05}{3.55}{accent}
+\node[lab, align=center] at (24.1,2.75) {explanation\\reference};
+
+% ===================== arrows =====================
+\draw[flow] (topo.east) -- (fam.west);
+\draw[flow] (fam.east) -- (stab.west);
+\draw[flow] (stab.east) -- (eqn.west);
+\draw[flow] (eqn.east) -- (sim.west);
+\draw[flow] (sim.east) -- (win.west);
+\draw[oursflow] (eqn.north) -- (rec.south);
+\draw[oursflow] (rec.east) -- (dc.west);
+\draw[oursflow] (dc.east) -- (uses.west);
+
+% ===================== legend (free top-left corner) =====================
+\node[anchor=north west, font=\scriptsize, text=black!70, align=left] at (0,4.8)
+  {\tikz\draw[dep] (0,0) -- (0.5,0);\ \textbf{green}: dependencies between channels and on their own past\\[2pt]
+   \tikz[baseline=-0.6ex]{\draw[datadraw, line width=1.1pt] (0,0) -- (0.3,0);\filldraw[draw=datadraw, fill=datadraw!20, line width=0.8pt] (0.42,0) circle (0.08);}\ \textbf{blue}: KernelSynth channels and the forecast horizon\\[2pt]
+   \tikz\draw[oursflow] (0,0) -- (0.5,0);\ \textbf{orange}: the recorded equation and what it makes possible};
+\end{tikzpicture}
+\end{document}

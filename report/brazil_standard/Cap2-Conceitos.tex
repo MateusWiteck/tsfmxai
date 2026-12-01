@@ -1,0 +1,92 @@
+\chapter{Conceptual Background}\label{ch:background}
+
+\section{Synthetic forecasting priors}
+A forecasting training example contains a history window and the subsequent
+values to be predicted. A synthetic prior defines the distribution from
+which these examples are sampled. Its configuration determines the
+mechanisms, initial histories, disturbances, and windows presented to the
+model. Pretraining repeatedly adjusts the model on these tasks. Zero-shot
+evaluation applies the resulting weights to a new dataset using its recent
+observations as context \citep{ansari2024chronos,ansari2025chronos2}.
+
+KernelSynth generates a single series by sampling a Gaussian process whose
+covariance combines several basic kernels. A periodic kernel, for example,
+relates observations separated by a cycle. LMC-Synth generates several
+channels as weighted sums of shared latent series, so a common signal can
+appear with different weights in different channels
+\citep{ansari2024chronos,taga2025timepfn}. A recurrence specifies how earlier
+values enter the next update. These constructions expose a forecasting
+model to different temporal structures and different forms of information
+sharing across channels.
+
+\section{Temporal dependencies and explanation references}
+Two sensors can follow the same daily cycle because they share a periodic
+input. An alternative generating equation can explicitly use an earlier
+reading of one sensor to update the other. Both constructions can produce
+association in the observations. For an equation-driven channel, inspecting
+the equation identifies which source variables and lags enter the update.
+
+For example, in
+\[
+Y_t = aY_{t-1} + bX_{t-2} + \varepsilon_t,
+\]
+the direct structural reference contains the pairs $(Y,1)$ and $(X,2)$,
+assuming the corresponding coefficients are nonzero.
+The disturbance $\varepsilon_t$, also called an \emph{innovation}, is a
+random value we sample and add at each simulation step. Its distribution
+and scale are specified by the generator configuration.
+An attribution assigns a score to an observed input for a particular
+forecast. A gradient measures sensitivity of that forecast to a small
+change in the input. Comparing attribution rankings with the structural
+reference asks whether the model's explanation highlights the equation's
+direct inputs. Synthetic studies use known mechanisms to make such
+comparisons possible \citep{baric2021benchmarking,hertel2026shapformer}.
+
+\section{Symbolic representation}
+Expression-first generation samples an equation before simulating its
+observations. This construction has been used to provide training examples
+for symbolic regression \citep{biggio2021neural,dascoli2022deep}.
+In the present generator, an expression records operators, numerical
+parameters, source channels, and lags. Its tree representation is executable,
+so the same equation can generate trajectories from different histories
+and random disturbances.
+
+Keeping this representation supports two operations. Reading its lagged
+inputs gives the structural reference for direct-dependency evaluation.
+Encoding its structure gives a numerical training target for an auxiliary
+output of the forecasting model. The first operation defines a benchmark
+reference; the second provides additional supervision during pretraining.
+
+\section{Stability of recursive generators}
+The value produced by a recurrence becomes part of a later input. Repeated
+application can amplify values until a trajectory becomes unusable or can
+drive it towards an almost constant signal. Such behaviour changes the
+examples that survive the generator's numerical checks.
+
+Amplitude bounds, sensitivity to the initial history, and stationarity
+describe different aspects of this behaviour. A bound on amplitude controls
+the range reached by the process. Contraction controls the propagation of
+differences between states. Stationarity concerns invariance of the
+process distribution over time and requires compatible initialization.
+The nonlinear constructions inspired by \citet{shao2007spectral} and the
+linear parameterization of \citet{heaps2023stationarity} provide conditions
+for specific families. The implementation records their assumptions and
+also checks realized trajectories. Appendix~\ref{app:literature} gives the
+reviewed equations and comparisons.
+
+\section{Chronos-2}
+Chronos-2 is a recent time-series foundation model that supports zero-shot
+forecasting of a single series, several related series, and targets
+informed by additional variables, called covariates. For example, an
+electricity-demand forecast can use past demand together with temperature
+measurements and known future holidays. Its group-attention mechanism
+allows related series to exchange information, and its multivariate
+pretraining tasks are generated synthetically. The original evaluation
+reported state-of-the-art results on fev-bench, GIFT-Eval, and Chronos
+Benchmark~II, with particularly strong gains on covariate-informed tasks
+\citep[Secs.~3--5]{ansari2025chronos2}. These capabilities and results
+motivated our choice of Chronos-2 as the state-of-the-art forecasting
+architecture for evaluating synthetic priors. In the pretraining
+experiments we initialize this architecture from random weights to compare
+the training recipes. In the post-hoc explanation experiments we use a
+fixed pretrained checkpoint.

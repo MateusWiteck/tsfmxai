@@ -1,0 +1,144 @@
+\chapter{Introduction}\label{ch:introduction}
+\section{Motivation}
+Time-series forecasting is an established engineering tool for decisions
+about demand, production, and system operation. A time-series foundation
+model makes it possible to start forecasting on a new dataset with weights
+learned from other series. This is useful when a new installation has
+little operating history. As local data accumulate, the same model can be
+adapted to the installation through supervised fine-tuning. Amazon, Google, and
+Datadog invest in this research to improve demand planning, simplify
+forecasting deployment, and support monitoring and capacity planning at
+scale.\footnote{See the company publications on
+\href{https://www.amazon.science/blog/introducing-chronos-2-from-univariate-to-universal-forecasting}{Chronos-2},
+\href{https://research.google/blog/a-decoder-only-foundation-model-for-time-series-forecasting/}{TimesFM},
+and \href{https://investors.datadoghq.com/news-releases/news-release-details/datadog-ai-research-launches-new-open-weights-ai-foundation/}{Toto}.}
+
+\citet{faw2025incontext} demonstrate the value of adapting pretrained
+forecasting models across multiple datasets. Their experiments show that
+supervised fine-tuning and adaptation through related examples supplied
+at inference time can improve forecasting performance and achieve
+competitive results against models trained specifically for the target
+datasets.
+
+The opportunity to transfer a model to new datasets raises a question
+about the examples it sees during pretraining. Under matched budgets,
+changing the synthetic generator changed downstream forecast error
+\citep[Table~1]{nagpal2026mixdontpick}. A model trained to predict
+several channels needs to see when a measurement in one channel helps
+predict another. At a solar plant, for example, two sensors may move
+together because they share a daily cycle. An earlier reading may also
+carry information about a later response in another channel. Available
+pretraining collections are predominantly univariate, which led
+Chronos-2 to rely on synthetic data for its multivariate training tasks
+\citep[Sec.~4]{ansari2025chronos2}.
+
+A second problem arises when evaluating explanations. For time-series
+classification, \citet[Sec.~5.5]{spinnato2023lasts} generate random
+synthetic series with predefined discriminative patterns, providing a known
+reference for evaluating explanations. Forecasting requires a reference
+tied to the future value of a particular variable, identifying the source
+channels and past observations involved in its generation. Studies by
+\citet{baric2021benchmarking,hertel2026shapformer} use known mechanisms
+to evaluate forecasting explanations in predefined scenarios. We extend
+the idea of random generation to forecasting test cases, allowing users
+to specify equations or sample new systems automatically, varying temporal
+and cross-variable dependencies while retaining the corresponding
+explanation references.
+
+We address these two problems with one generator. Sampling and executing
+multivariate equations produces histories and future targets for pretraining.
+The generator and its sampling recipe define the synthetic prior. Keeping
+the equations also gives us the source channels and lags for controlled
+one-step forecasting tasks. These tasks form an explanation benchmark.
+Transfer to real series tests the training recipe, while recovery of direct
+inputs tests agreement between an explanation and the generating process.
+
+\section{Synthetic priors for multivariate forecasting}
+The original Chronos introduced KernelSynth, a public univariate generator
+that composes covariance functions to sample series with patterns such as
+trends and seasonality \citep{ansari2024chronos}. In \emph{Mix, Don't Pick},
+KernelSynth achieved the lowest probabilistic forecast error (CRPS) among
+11 individual generators for both Moirai-Small and Chronos-T5-Mini. The
+ranking changed with the error measure, and the mixture improved both
+reported scores for Chronos-T5-Mini \citep[Tables~1--2]{nagpal2026mixdontpick}.
+This motivates using KernelSynth as a strong source of single-channel
+patterns within a broader recipe.
+
+Chronos-2 uses synthetic data for all its multivariate and covariate-informed
+training tasks. Its report describes how it combines univariate series
+through same-time transformations or introduces dependencies across time
+\citep[Sec.~4.2]{ansari2025chronos2}. We had access to the public
+KernelSynth implementation and the published description of those
+transformations. The exact multivariate training pipeline used by Chronos-2
+was unavailable to this project. TimePFN provides a reproducible alternative,
+LMC-Synth. It forms each channel as a weighted sum of shared latent series,
+which produces correlations across channels
+\citep[Sec.~4]{taga2025timepfn}. We use LMC-Synth as the multivariate
+training-data baseline. Shared latent signals can correlate the observed
+channels, but the mixing operation does not specify which observed channel
+reads another at a chosen delay.
+
+Our coverage experiment tested whether linear autoregressive models
+could approximate series from KernelSynth and the latent generators used
+by TimePFN. Across the tested orders, they achieved low one-step prediction
+error in most evaluated cases (Section~\ref{sec:ar-coverage-results}).
+This broad approximation capacity makes autoregressive mechanisms a
+promising basis for generating diverse training data, with explicit
+control over the variables and lags used in each equation.
+In recursive simulation, however, each generated value becomes a future
+input. Repeated amplification can make a sampled equation unusable, so
+stability and initialization are part of designing the training distribution.
+
+The proposed prior combines diverse univariate patterns with lagged equations. KernelSynth
+supplies single-channel patterns, and equation-driven channels read selected
+values from their own history or from other channels. A sampled equation
+can, for example, make the next power value depend on irradiance two steps
+back. Retaining the source channels, lags, operators, and parameters makes
+that relationship inspectable after the observations have been generated.
+The expression-first construction draws on synthetic data generation for
+symbolic regression \citep{biggio2021neural,dascoli2022deep}.
+
+The retained equations also let us test whether equation supervision improves forecasting. During pretraining,
+a representation of an equation can serve as an auxiliary target, allowing
+us to ask whether learning about the generating structure also helps the
+forecast.
+
+
+\section{Objectives}
+The objective is to develop a reproducible multivariate synthetic prior
+and assess its usefulness for pretraining a forecasting foundation model.
+A second design question concerns the supply of fresh training examples.
+A finite bank supplies different windows from shared trajectories. Sampling
+a new system for each window avoids this reuse if the generator can deliver
+batches fast enough. We therefore measure both transfer and delivery cost.
+The project has three specific objectives.
+\begin{enumerate}
+\item Generate multivariate windows with configurable dependencies between
+      channels, numerically usable trajectories, and a recorded recipe for
+      reproducing the training data.
+\item Train Chronos-2 from random weights and compare the resulting
+      zero-shot forecasts on real series with those of the same architecture
+      trained on LMC-Synth. Random initialization makes each synthetic recipe
+      the entire training exposure. Starting from the public checkpoint
+      would measure adaptation after prior real and synthetic training
+      \citep[Sec.~4]{ansari2025chronos2}. Measure generation cost and record training
+      exposure so the comparison can be interpreted.
+\item Test two uses of the retained equations. Train an auxiliary output
+      to predict a representation of the generating equation, and test in
+      a separate experiment whether forecast explanations identify direct
+      dependencies.
+\end{enumerate}
+
+\begin{quote}
+\textbf{How can a multivariate synthetic prior combine diverse temporal
+patterns with known lagged dependencies, and how does a foundation model
+trained on that prior forecast previously unseen real series? How well do
+forecast explanations recover the direct dependencies in the retained equations?}
+\end{quote}
+
+\section{Organization of the Thesis}
+Chapter~\ref{ch:background} presents the conceptual foundations and related
+work. Chapter~\ref{ch:methodology} describes the research process and
+Chapter~\ref{ch:requirements} specifies the training-prior requirements.
+Chapter~\ref{ch:development} presents the implementation and its evaluation.
+Chapter~\ref{ch:conclusions} summarizes the contributions and remaining work.

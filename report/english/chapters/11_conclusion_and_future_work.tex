@@ -1,39 +1,79 @@
 \section{Conclusion and Future Work}
 \label{sec:conclusion}
-%
-% PURPOSE OF THIS CHAPTER
-% Answer the research question directly, summarize demonstrated contributions,
-% and identify extensions that remain outside the validated benchmark.
-%
-% \subsection{Answer to the research question}
-% - State how a retained discrete-time generative mechanism supports controlled
-%   datasets and multiple explanation ground truths.
-% - Summarize what the experiments establish about recovery and reliability;
-%   avoid claims not supported by Chapter~\ref{sec:results-discussion}.
-%
-% \subsection{Contributions}
-% - Configurable expression-first time-series generation.
-% - Multiple trajectories per mechanism and reproducible parallel batches.
-% - Horizon-aware structural, signed, differential, and coalition-based reference
-%   explanations actually implemented by the final version.
-% - Model-independent adapter and metric interface.
-% - Empirical comparison and operator-level failure analysis.
-%
-% \subsection{Limitations}
-% - Fixed grammar and restricted innovation families.
-% - Empirical filtering versus formal stability guarantees.
-% - Computational cost and estimator uncertainty of coalition explanations.
-% - Limits of interpreting synthetic-process ground truth as evidence about real
-%   systems.
-%
-% \subsection{Future work}
-% - More innovation distributions, heteroscedasticity, regime switching,
-%   distributed memory, multiscale and richer multivariate mechanisms.
-% - Stability certificates and additional mechanism families.
-% - Learned difficulty models and adaptive curriculum generation.
-% - Pretraining priors that jointly predict the future, mechanism structure or
-%   equation, and innovation distribution.
-% - Explanation-aware training heads using generated attribution references, in
-%   the general spirit of supervised explanation learning reviewed for
-%   SHAPformer.
-% - Additional symbolic/system-identification and explainable-by-design models.
+\subsection{Findings}
+The project delivered a multivariate prior for pretraining a forecasting
+foundation model. Its hybrid recipe combines univariate KernelSynth
+patterns with channels driven by explicit lagged equations. In the
+reported Chronos-2 runs, the proposed recipe reduced forecast error
+relative to the adapted LMC-Synth recipe on ETTh1, ETTh2, and Weather,
+both with matched exposure and with matched training time. In ten hours
+on the same machine, it supplied 5.30 million windows versus 4.80 million
+for LMC-Synth and reduced the share of time spent waiting for batches from
+11.84\% to 0.64\%, corresponding to approximately $18\times$ less time waiting for batches in the original Study~B configuration (Section~\ref{sec:foundation-prior-results}).
+
+In an exploratory Study~A run, the low-noise generator with balanced
+equation supervision reduced MAE by 9--15\% relative to LMC-Synth across
+the five real datasets at matched exposure (Table~\ref{tab:low-noise-forecast-contrast}).
+The generator used Heaps for 90\% of channels that read only their own past
+and one twentieth of the original innovation standard deviation. The
+comparison evaluates this complete configuration. The matched control on
+the same corpus without the auxiliary head and channel index reduced MAE by
+7--13\% relative to LMC-Synth, so most of the gain comes from the
+generator. On that corpus the head and channel index lowered the error by
+another 0.1--2.7\%, with one seed and no intervals.
+
+The two budgets show why the prior includes the data delivery recipe.
+Matching exposure isolates differences between the sets of training
+windows, including their dependence structure and reuse. Matching machine
+time also captures the cost of supplying those windows during training.
+Under that budget, the faster delivery of the proposed recipe allowed the
+model to consume more examples. The experiment measures the resulting
+forecasting performance of the complete pipeline.
+
+Exact equation-skeleton retrieval reached 6.9\% at rank one on fresh samples
+from the low-noise generator. This measures the auxiliary head's recovery
+of the generating equation structure.
+
+The equations also provide training targets for the auxiliary equation
+output and references for evaluating explanations. Under the time budget, the auxiliary output reduced the number of
+updates and its forecast error moved in different directions across
+datasets. These runs provide no consistent gain from equation supervision. In the separate explanation study,
+plain gradients recovered more direct inputs than gradients multiplied
+by input values in all four scenarios, reaching about three out of seven
+in the strongest case
+(Section~\ref{sec:generator-post-hoc-explainability}).
+
+\subsection{Limitations}
+The forecasting comparisons use one seed per run, and paired uncertainty
+intervals are still pending. The recipes differ in both the dynamics they
+generate and how often they reuse a trajectory. The comparisons measure
+the joint effect of those choices. The equation-head evaluation on wider
+systems used an exploratory adjustment for channels beyond the six seen
+during training. The explanation study uses one-step forecasts from one
+model on fixed linear equations.
+
+\subsection{Future Work}
+Repeat the forecasting comparisons across seeds and quantify uncertainty
+across forecast origins. Vary the mixture and trajectory reuse separately
+to measure their individual effects. Complete the curriculum comparisons
+and test equation supervision on systems with more channels. Extend the
+controlled explanation tests to trace effects through intermediate
+variables over multiple steps.
+
+The known equations also make it possible to trace indirect influences
+across variables and forecast horizons. Paired simulations that change a
+selected input or relationship while holding the sampled innovations fixed
+could provide reference responses for evaluating explanations and targets
+for training models to predict the effects of controlled interventions.
+Changing the governing equations at known times would allow us to measure
+how quickly a model adapts to a new regime and which parts of a long
+history remain useful after the change.
+
+The recorded dependencies could also guide training for adaptive patching.
+A model could process long histories in coarse blocks and learn to split
+selected blocks when finer resolution helps resolve a dependency relevant
+to the forecast. Smaller blocks increase the number of tokens to process,
+so selective refinement could reduce computation while preserving useful
+detail. Compare this approach with tuned fixed-size patches and measure
+both forecast error and end-to-end runtime, including the cost of selecting
+and splitting patches.

@@ -1,0 +1,116 @@
+% Shared TikZ style for the figures in report/diagrams. Rules and rationale: DESIGN.md.
+% Input it in the preamble of every figure, right after \documentclass.
+%
+% Colour semantics
+%   black            structure: card frames, card titles, main data-flow arrows, loss pills
+%   inkc  (dark grey) neutral icon strokes: trees, past series, context curves
+%   titlec (grey)    small labels inside cards
+%   datadraw (blue)  data the model reads or predicts: horizon, forecast, attention, forecast target
+%   accent (orange)  what this project added, and the auxiliary target
+%   teal             only the stabilisation shield
+%   depgreen         dependency arrows inside a series icon (own past, other channel)
+%   oursfill + ours  only the discarded initial history (band and its label)
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\renewcommand{\familydefault}{\sfdefault}
+\usetikzlibrary{positioning,fit,arrows.meta,calc,backgrounds,bending}
+
+\definecolor{accent}{RGB}{176,62,0}
+\definecolor{ours}{RGB}{204,85,0}
+\definecolor{oursfill}{RGB}{253,235,220}
+\definecolor{basefill}{RGB}{232,232,232}
+\definecolor{datadraw}{RGB}{60,100,150}
+\definecolor{inkc}{RGB}{60,60,60}
+\definecolor{titlec}{RGB}{140,140,140}
+\definecolor{teal}{RGB}{20,130,120}
+\definecolor{tealsoft}{RGB}{215,240,236}
+\definecolor{depgreen}{RGB}{30,100,45}
+
+\tikzset{
+  % Arrow standard: every arrow is 0.8 pt. Flow arrows between cards use the default
+  % tip (2.2 mm); small arrows inside icons use a 1.6 mm tip. Curved arrows bend the tip.
+  >={Stealth[length=2.2mm, width=1.7mm]},
+  every node/.style={font=\small,
+    execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
+  flow/.style={->, line width=0.8pt, draw=black!75},
+  oursflow/.style={->, line width=0.8pt, draw=accent},
+  datflow/.style={->, line width=0.8pt, draw=datadraw},
+  % small arrows inside icons
+  iconarrow/.style={-{Stealth[length=1.6mm, width=1.3mm, bend]}, line width=0.8pt},
+  dep/.style={iconarrow, draw=depgreen},
+  chain/.style={dep, dashed},
+  attn/.style={{Stealth[length=1.6mm, width=1.3mm]}-{Stealth[length=1.6mm, width=1.3mm]},
+    line width=0.8pt, draw=datadraw},
+  attnlab/.style={fill=white, inner sep=1.2pt, font=\tiny, text=datadraw},
+  % bold label on a connector, in the colour of its arrow
+  conn/.style={font=\footnotesize\bfseries, text=#1, align=center},
+  conn/.default=accent,
+  % small grey label inside a card
+  lab/.style={font=\scriptsize, text=titlec, align=center},
+  pill/.style={draw=black, rounded corners=8pt, line width=1pt, align=center,
+    font=\footnotesize, fill=white, minimum width=2.1cm, minimum height=1.1cm},
+}
+
+% ----------------------------------------------------------------------------- components
+% \card{name}{x}{y}{width}{height}{border colour}{TITLE}; anchored at its south-west corner
+\newcommand{\card}[7]{%
+  \node[draw=#6, fill=white, rounded corners=6pt, line width=1pt,
+        minimum width=#4cm, minimum height=#5cm, anchor=south west, inner sep=0pt] (#1) at (#2,#3) {};
+  \node[anchor=north west, font=\scriptsize\bfseries, text=black, inner sep=0pt, align=left]
+    at ($(#1.north west)+(0.22,-0.2)$) {#7};}
+% caption at the bottom of a card (use sparingly; top-lane cards only)
+\newcommand{\cardcap}[3][inkc]{\node[font=\footnotesize, text=#1, align=center,
+  text width=2.9cm, anchor=south] at ($(#2.south)+(0,0.18)$) {#3};}
+
+% ----------------------------------------------------------------------------------- icons
+% tree (a symbolic equation) centred at (#1,#2), scale #3, colour #4
+\newcommand{\treeicon}[4]{%
+  \begin{scope}[shift={(#1,#2)}, scale=#3]
+    \draw[#4, line width=0.8pt] (0,0.55)--(-0.45,0.05) (0,0.55)--(0.45,0.05) (0.45,0.05)--(0.2,-0.45) (0.45,0.05)--(0.7,-0.45);
+    \foreach \p in {(0,0.55),(-0.45,0.05),(0.45,0.05),(0.2,-0.45),(0.7,-0.45)}
+      \filldraw[draw=#4, fill=white, line width=0.8pt] \p circle (0.11);
+  \end{scope}}
+% embedding vector (six bars), left edge at (#1,#2), colour #3
+\newcommand{\vectoricon}[3]{%
+  \begin{scope}[shift={(#1,#2)}]
+    \foreach \h [count=\i] in {0.55,0.25,0.75,0.4,0.65,0.3}
+      \fill[fill=#3] ({0.17*(\i-1)},0) rectangle ++(0.12,\h);
+  \end{scope}}
+% shield with check mark (stabilisation) centred at (#1,#2), scale #3
+\newcommand{\shieldicon}[3]{%
+  \begin{scope}[shift={(#1,#2)}, scale=#3]
+    \filldraw[draw=teal, fill=tealsoft, line width=1.1pt, line join=round]
+      (0,0.47) .. controls (0.12,0.40) and (0.26,0.37) .. (0.36,0.37)
+      -- (0.36,0.04) .. controls (0.36,-0.20) and (0.20,-0.36) .. (0,-0.47)
+      .. controls (-0.20,-0.36) and (-0.36,-0.20) .. (-0.36,0.04)
+      -- (-0.36,0.37) .. controls (-0.26,0.37) and (-0.12,0.40) .. cycle;
+    \draw[teal!60, line width=0.5pt, line join=round]
+      (0,0.38) .. controls (0.10,0.32) and (0.21,0.30) .. (0.28,0.30)
+      -- (0.28,0.04) .. controls (0.28,-0.15) and (0.15,-0.28) .. (0,-0.37)
+      .. controls (-0.15,-0.28) and (-0.28,-0.15) .. (-0.28,0.04)
+      -- (-0.28,0.30) .. controls (-0.21,0.30) and (-0.10,0.32) .. cycle;
+    \draw[teal, line width=1.6pt, line cap=round, line join=round] (-0.14,0.0) -- (-0.03,-0.12) -- (0.17,0.13);
+  \end{scope}}
+% irregular KernelSynth wave, starting at (#1,#2), width #3
+\newcommand{\kswave}[3]{%
+  \draw[datadraw, line width=1.1pt, domain=0:#3, samples=40, smooth]
+    plot ({#1+\x}, {#2+0.28*sin(330*\x/#3*1.1)+0.12*sin(900*\x/#3*1.1)});}
+% forecast fan: past sine, then the same sine continued as a dashed median inside a
+% widening band. (#1,#2) is the start of the past part; the forecast origin is 1.15 cm later
+\newcommand{\forecasticon}[2]{%
+  \begin{scope}[shift={(#1,#2)}]
+    \fill[datadraw!20] plot[domain=1.15:2.5, samples=40, smooth] (\x, {0.28*sin(260*\x)+0.04+0.3*(\x-1.15)})
+      -- plot[domain=2.5:1.15, samples=40, smooth] (\x, {0.28*sin(260*\x)-0.04-0.3*(\x-1.15)}) -- cycle;
+    \draw[inkc, line width=1pt, domain=0:1.15, samples=40, smooth] plot (\x, {0.28*sin(260*\x)});
+    \draw[datadraw, line width=1.2pt, dashed, domain=1.15:2.5, samples=40, smooth] plot (\x, {0.28*sin(260*\x)});
+    \draw[black!35, dotted] (1.15,-0.7) -- (1.15,0.75);
+  \end{scope}}
+% magnifier (an explanation checked against a reference) centred at (#1,#2), colour #3
+\newcommand{\magnifiericon}[3]{%
+  \begin{scope}[shift={(#1,#2)}]
+    \draw[#3, line width=1.4pt] (0,0) circle (0.26);
+    \draw[#3, line width=2.2pt, line cap=round] (0.19,-0.19) -- (0.45,-0.45);
+    \fill[#3] (-0.12,-0.1) rectangle ++(0.06,0.14) (-0.03,-0.1) rectangle ++(0.06,0.24) (0.06,-0.1) rectangle ++(0.06,0.08);
+  \end{scope}}

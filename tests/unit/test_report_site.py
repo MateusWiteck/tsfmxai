@@ -142,7 +142,7 @@ def test_manuscript_split_preserves_inputs_labels_and_chapter_order():
         "Stability and Quality Control of Generated Series",
         "Different Initializations for Time Series",
         "Explanation Ground-Truth Generation",
-        "Benchmark API and Evaluation Methodology", "Experimental Design",
+        "Training Data and Evaluation Workflow", "Experimental Design",
         "Results and Discussion", "Conclusion and Future Work",
     ]
     labels = re.findall(r"\\label\{([^}]+)\}", manuscript)

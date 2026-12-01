@@ -1,0 +1,22 @@
+\subsection{Results and Discussion}
+\label{sec:results-discussion}
+
+The exploratory AR evidence in Section~\ref{sec:ar-coverage-results}
+motivates the generator design. Here, the empirical stability comparison
+examines the trade-off between
+keeping trajectories usable and retaining diverse equations. The forecasting
+experiments test how models trained on synthetic data perform on observed
+series.
+
+The generator comparisons and the forecasting comparisons use different
+criteria. Lag coverage tells us which kinds of equation the generator can
+produce. Stability and throughput measure whether those equations can be
+simulated at the required scale. The forecasting experiments measure whether
+training on the resulting windows transfers to real data. A design with
+broader lag coverage can still be a poorer training prior if it generates
+few usable windows or if the added dependencies are irrelevant to the
+evaluation series.
+
+\input{material/results/02_generator_tradeoffs}
+\noindent Appendix~\ref{app:generation-performance} reports implementation profiling and batch delivery measurements.
+\input{material/results/03_foundation_prior_evaluation}

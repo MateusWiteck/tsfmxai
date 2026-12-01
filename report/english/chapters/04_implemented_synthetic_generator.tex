@@ -12,6 +12,14 @@ then develops the mathematical restrictions used to control the resulting
 trajectories. Experimental protocols and numerical comparisons appear in
 Sections~\ref{sec:experimental-design} and~\ref{sec:results-discussion}.
 
+Figure~\ref{fig:pipeline} follows the synthetic data and retained equations through training.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=0.75\textheight,keepaspectratio]{../diagrams/pdf/pipeline.pdf}
+\caption{Training pipeline. The teacher and equation head are used in the variant with auxiliary supervision.}
+\label{fig:pipeline}
+\end{figure}
+
 \input{chapters/implemented_generator/01_autoregressive_motivation}
 \input{chapters/implemented_generator/02_vocabulary_and_representation}
 \input{chapters/implemented_generator/03_mechanism_construction}

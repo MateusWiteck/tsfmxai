@@ -1,0 +1,64 @@
+% Figure: simplified post-hoc explanation check, for the banner (half column).
+% Same protocol and example as explainability_benchmark.tex, with fewer elements:
+% three cards, 4 lags instead of 6, no secondary captions, larger type.
+\documentclass[tikz,border=6pt]{standalone}
+\input{diagram_style}
+
+\newcommand{\cs}{0.5}% cell size (cm)
+% 3 channels x 4 lags grid, top-left corner (#1,#2)
+\newcommand{\gridframe}[2]{%
+  \foreach \r in {0,1,2} \foreach \c in {0,...,3}
+    \draw[black!50, line width=0.8pt] ({#1+\cs*\c},{#2-\cs*(\r+1)}) rectangle ++(\cs,\cs);}
+\newcommand{\cell}[5]{\fill[#5] ({#1+\cs*#4},{#2-\cs*(#3+1)}) rectangle ++(\cs,\cs);}
+\newcommand{\parentcell}[4]{\draw[depgreen, line width=1.8pt]
+  ({#1+\cs*#4+0.05},{#2-\cs*(#3+1)+0.05}) rectangle ++({\cs-0.1},{\cs-0.1});}
+\newcommand{\gridlabels}[2]{%
+  \foreach \r/\n in {0/1,1/2,2/3} \node[font=\footnotesize, text=inkc, anchor=east] at ({#1-0.05},{#2-\cs*\r-\cs/2}) {ch.\,\n};
+  \foreach \c in {1,...,4} \node[font=\footnotesize, text=inkc] at ({#1+\cs*\c-\cs/2},{#2-3*\cs-0.25}) {\c};
+  \node[font=\footnotesize, text=inkc, anchor=east] at ({#1-0.05},{#2-3*\cs-0.25}) {lag};}
+% attribution of the frozen model (darker = larger |attribution|)
+\newcommand{\attribution}[2]{%
+  \cell{#1}{#2}{2}{0}{datadraw!85}\cell{#1}{#2}{0}{1}{datadraw!60}
+  \cell{#1}{#2}{2}{1}{datadraw!35}\cell{#1}{#2}{1}{0}{datadraw!18}\gridframe{#1}{#2}}
+
+\begin{document}
+\begin{tikzpicture}
+
+% ===================== generating equation (the reference) =====================
+\card{eq}{0}{0}{4.6}{3.8}{black}{EQUATION}
+\node[font=\footnotesize] at (2.3,3.05) {\mbox{$x_{3,t}=a\,x_{3,t-1}+b\,x_{1,t-3}+\varepsilon_t$}};
+\gridframe{1.6}{2.6}
+\parentcell{1.6}{2.6}{2}{0}
+\parentcell{1.6}{2.6}{0}{2}
+\gridlabels{1.6}{2.6}
+
+% ===================== attribution of the frozen model =====================
+\card{att}{5.3}{0}{4.6}{3.8}{black}{FROZEN CHRONOS-2:\\ATTRIBUTION}
+\begin{scope}[shift={(9.45,3.3)}]
+  \draw[inkc, line width=1pt] (-0.1,0) -- (-0.1,0.12) arc (180:0:0.1) -- (0.1,0);
+  \filldraw[draw=inkc, fill=basefill, line width=0.8pt] (-0.16,-0.18) rectangle (0.16,0.02);
+\end{scope}
+\attribution{6.9}{2.6}
+\gridlabels{6.9}{2.6}
+
+% ===================== comparison =====================
+\card{cmp}{10.6}{0}{4.6}{3.8}{black}{TOP-2 CHECK}
+\attribution{12.2}{2.6}
+\parentcell{12.2}{2.6}{2}{0}
+\parentcell{12.2}{2.6}{0}{2}
+\gridlabels{12.2}{2.6}
+\node[font=\small\bfseries, text=white] at ({12.2+\cs/2},{2.6-2.5*\cs}) {1};
+\node[font=\small\bfseries, text=white] at ({12.2+1.5*\cs},{2.6-0.5*\cs}) {2};
+\node[font=\small, anchor=north] at (12.9,0.48) {recovered: \textbf{1 of 2}};
+
+% ===================== arrows =====================
+\draw[flow] (att.east) -- (cmp.west);
+\draw[oursflow] (eq.south) -- ++(0,-0.45) -| node[pos=0.25, above, conn, font=\footnotesize\bfseries]{reference} (cmp.south);
+
+% ===================== legend =====================
+\node[anchor=north west, font=\footnotesize, text=black!75] at (0,-0.75)
+  {\tikz[baseline=-0.6ex]\fill[datadraw!70] (0,-0.1) rectangle (0.35,0.15);\ attribution (darker = larger)\qquad
+   \tikz[baseline=-0.6ex]\draw[depgreen, line width=1.6pt] (0,-0.1) rectangle (0.25,0.15);\ term of the equation\qquad
+   numbers: rank of the attribution};
+\end{tikzpicture}
+\end{document}

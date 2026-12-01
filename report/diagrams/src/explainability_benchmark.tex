@@ -1,0 +1,86 @@
+% Figure: the post-hoc explanation benchmark with a frozen Chronos-2.
+% Protocol from report/brazil_standard/material/12_post_hoc_explainability.tex.
+\documentclass[tikz,border=6pt]{standalone}
+\input{diagram_style}
+
+% a channel-by-lag grid with top-left corner (#1,#2): 3 rows (channels) x 6 columns (lags)
+\newcommand{\gridframe}[2]{%
+  \foreach \r in {0,1,2} \foreach \c in {0,...,5}
+    \draw[black!35, line width=0.4pt] ({#1+0.38*\c},{#2-0.38*(\r+1)}) rectangle ++(0.38,0.38);}
+% fill one cell (#3 = row, #4 = column) with colour #5
+\newcommand{\cell}[5]{\fill[#5] ({#1+0.38*#4},{#2-0.38*(#3+1)}) rectangle ++(0.38,0.38);}
+% outline one cell (a direct parent)
+\newcommand{\parentcell}[4]{\draw[depgreen, line width=1.3pt] ({#1+0.38*#4+0.03},{#2-0.38*(#3+1)+0.03}) rectangle ++(0.32,0.32);}
+% row and column labels
+\newcommand{\gridlabels}[2]{%
+  \foreach \r/\n in {0/1,1/2,2/3} \node[font=\tiny, text=titlec, anchor=east] at ({#1-0.03},{#2-0.38*\r-0.19}) {ch.\,\n};
+  \foreach \c/\l in {0/1,1/2,2/3,3/4,4/5,5/6} \node[font=\tiny, text=titlec] at ({#1+0.38*\c+0.19},{#2-1.3}) {\l};
+  \node[font=\tiny, text=titlec] at ({#1+1.14},{#2-1.55}) {lag};}
+% the attribution pattern used in two places
+\newcommand{\attribution}[2]{%
+  \cell{#1}{#2}{2}{0}{datadraw!85}\cell{#1}{#2}{2}{1}{datadraw!45}\cell{#1}{#2}{0}{1}{datadraw!65}
+  \cell{#1}{#2}{1}{0}{datadraw!25}\cell{#1}{#2}{0}{4}{datadraw!20}\gridframe{#1}{#2}}
+
+\begin{document}
+\begin{tikzpicture}[font=\small]
+
+% ===================== known system =====================
+\card{sys}{0}{-1.4}{4.4}{5.2}{black}{KNOWN SYSTEM}
+\node[font=\footnotesize] at (2.2,2.85) {\mbox{$x_{3,t}=a\,x_{3,t-1}+b\,x_{1,t-3}+\varepsilon_t$}};
+\node[lab, align=center] at (2.2,2.25) {equations and coefficients\\fixed before generation};
+\foreach \y/\f/\c in {1.35/420/datadraw, 0.8/300/inkc, 0.25/520/inkc!60}
+  \draw[\c, line width=1pt, domain=0:3.3, samples=50, smooth] plot ({0.55+\x}, {\y+0.13*sin(\f*\x)});
+\node[lab, align=center] at (2.2,-0.7) {8 trajectories $\times$ 6 windows\\of 128 observations};
+
+% ===================== frozen forecaster =====================
+\card{fc}{5.5}{1.2}{3.6}{2.6}{black}{FROZEN CHRONOS-2}
+\begin{scope}[shift={(6.15,2.4)}, scale=0.7]\forecasticon{0}{0}\end{scope}
+\begin{scope}[shift={(8.75,3.45)}]
+  \draw[inkc, line width=1pt] (-0.1,0) -- (-0.1,0.12) arc (180:0:0.1) -- (0.1,0);
+  \filldraw[draw=inkc, fill=basefill, line width=0.8pt] (-0.16,-0.18) rectangle (0.16,0.02);
+\end{scope}
+\node[lab, align=center] at (7.3,1.55) {one-step median forecast\\of the target channel};
+
+% ===================== attribution =====================
+\card{att}{9.9}{1.2}{4.0}{2.6}{black}{ATTRIBUTION}
+\attribution{10.65}{3.3}
+\gridlabels{10.65}{3.3}
+\node[lab, font=\tiny] at (11.79,1.4) {score: gradient, or gradient $\times$ input};
+
+% ===================== reference =====================
+\card{ref}{5.5}{-1.4}{3.6}{2.4}{black}{DIRECT PARENTS}
+\gridframe{6.25}{0.35}
+\parentcell{6.25}{0.35}{2}{0}
+\parentcell{6.25}{0.35}{0}{2}
+\gridlabels{6.25}{0.35}
+\node[lab, font=\scriptsize, anchor=west] at (8.6,0.15) {$k=2$};
+
+% ===================== comparison =====================
+\card{cmp}{14.5}{-1.4}{4.6}{5.2}{black}{RECOVERY OF DIRECT PARENTS}
+\attribution{15.5}{3.2}
+\parentcell{15.5}{3.2}{2}{0}
+\parentcell{15.5}{3.2}{0}{2}
+\gridlabels{15.5}{3.2}
+\node[font=\tiny\bfseries, text=white] at ({15.5+0.19},{3.2-0.95}) {1};
+\node[font=\tiny\bfseries, text=white] at ({15.5+0.57},{3.2-0.19}) {2};
+\node[font=\scriptsize, align=left, anchor=north west] at (14.7,1.4)
+  {rank inputs by $|$attribution$|$;\\count parents in the top $k$\\[3pt]
+   here: rank 1 = ch.\,3, lag 1 \textcolor{depgreen}{\checkmark}\\
+   \phantom{here: }rank 2 = ch.\,1, lag 2 $\times$\\
+   recovered: \textbf{1 of 2}};
+\node[lab, font=\tiny, align=center] at (16.8,-1.0) {averaged over windows, then trajectories;\\ties at the cutoff count as expected hits};
+
+% ===================== arrows =====================
+\draw[datflow] (sys.east |- fc) -- node[above, conn=datadraw, font=\scriptsize\bfseries]{series} (fc.west);
+\draw[flow] (fc.east) -- (att.west);
+\draw[flow] (att.east) -- (cmp.west |- att);
+\draw[oursflow] (sys.east |- ref) -- node[above, conn, font=\scriptsize\bfseries]{equation} (ref.west);
+\draw[oursflow] (ref.east) -- (cmp.west |- ref);
+
+% ===================== legend =====================
+\node[anchor=north west, font=\scriptsize, text=black!70, align=left] at (0,-1.6)
+  {\tikz[baseline=-0.6ex]\fill[datadraw!70] (0,-0.08) rectangle (0.3,0.12);\ \textbf{blue}: attribution magnitude (darker = larger)\qquad
+   \tikz[baseline=-0.6ex]\draw[depgreen, line width=1.3pt] (0,-0.08) rectangle (0.2,0.12);\ \textbf{green outline}: a direct parent in the generating equation\qquad
+   \tikz[baseline=-0.6ex]\draw[oursflow] (0,0) -- (0.5,0);\ \textbf{orange}: the recorded equation used as reference};
+\end{tikzpicture}
+\end{document}

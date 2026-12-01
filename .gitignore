@@ -63,3 +63,10 @@ dist/
 **/*.quarto_ipynb
 /canonical_run.tar
 /report/english/main.pdf
+/report/brazil_standard/main.idx
+/report/brazil_standard/main.ilg
+/report/brazil_standard/main.ind
+/report/brazil_standard/main.lof
+/report/brazil_standard/main.loq
+/report/brazil_standard/main.lot
+/report/brazil_standard/main.pdf

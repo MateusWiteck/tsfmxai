@@ -1,4 +1,4 @@
-\section{Using the generator to evaluate post-hoc explanations}
+\subsection{Using the generator to evaluate post-hoc explanations}
 \label{sec:generator-post-hoc-explainability}
 
 The generator makes it possible to evaluate whether a forecast explanation
@@ -10,26 +10,29 @@ the multivariate case. The notebooks under
 \texttt{experiments/chronos2\_explainability/} display the equations and record
 the seeds, generator settings, and model revision.
 
-\subsection{Forecast and evaluation protocol}
+\subsubsection{Forecast and evaluation protocol}
 
 For each equation or system, we generate eight trajectories with independent
 Gaussian innovations and evaluate six windows per trajectory. Each window
 contains 128 observations. We use the frozen Amazon Chronos-2 checkpoint
 \citep{ansari2025chronos2} to forecast the one-step-ahead median for one target
 channel. We compare the gradient of that forecast with respect to each
-observed input and the same gradient multiplied by the input value. We compute
-both on the original input scale. In each scenario, we check the differentiable
+observed input and the same gradient multiplied by the input value. The
+first score measures sensitivity to a small input change. The second also
+weights that sensitivity by the observed value. We compute both on the
+original input scale. In each scenario, we check the differentiable
 forecast against the official pipeline and check selected derivatives by
 finite differences.
 
 If the equation has $k$ direct parents, we rank the inputs by absolute
 attribution and count how many of those parents appear in the top $k$.
-The count is $k$ times recall at $k$. Ties at the cutoff receive the expected
+For example, if two of seven ranked inputs match the equation, the count
+is two and recall at seven is $2/7$. Ties at the cutoff receive the expected
 number of hits under uniform tie breaking. We average the count over windows
 within each trajectory and then over trajectories. In the multivariate case,
 an attribution must identify both the correct channel and the correct lag.
 
-\subsection{Recovery of direct dependencies}
+\subsubsection{Recovery of direct dependencies}
 
 The first two notebooks use fixed linear equations chosen to keep propagated
 effects below the direct effects. Table~\ref{tab:post-hoc-top-k} reports their
@@ -55,7 +58,7 @@ Multivariate, own and cross-channel parents & 2 & 0.3958 & 0.3125 \\
 \end{tabular}
 \end{table}
 
-\subsection{What the direct reference leaves out}
+\subsubsection{What the direct reference leaves out}
 
 The third notebook varies mediation in a three-channel system,
 \begin{align*}

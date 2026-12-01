@@ -1,0 +1,81 @@
+\chapter{Work Methodology}\label{ch:methodology}
+
+\section{Literature Review and Problem Definition}
+The literature review identified two needs: generating diverse multivariate
+tasks for forecasting-model pretraining and obtaining known references for
+evaluating forecast explanations. The methodological premise connecting
+them is to record the executable equation of each recurrence-driven series.
+Executing that equation produces observations for training, while inspecting
+its inputs provides a reference for direct temporal dependencies.
+Studies of synthetic priors and known-mechanism explanation evaluation
+informed this choice \citep{ansari2025chronos2,taga2025timepfn,
+baric2021benchmarking,hertel2026shapformer}. This phase produced the problem
+statement, objectives, and conceptual distinctions presented in
+Chapters~\ref{ch:introduction} and~\ref{ch:background}.
+
+\section{Requirements Specification}
+We translated the two uses of the generator into requirements for
+configurability, numerical validity, reproducibility, batch delivery, and
+evaluation. Recording the executed mechanism connects each accepted example
+to its generating process. This phase produced the requirements in
+Chapter~\ref{ch:requirements}, which guide implementation and verification.
+
+\section{Iterative Design, Implementation, and Verification}
+Development began with univariate studies of autoregressive coverage,
+stability controls, and initialization. Their observations informed the
+design of the multivariate generator. We implemented candidate constructions,
+examined their equations and trajectories, and used the findings to revise
+the sampling and simulation choices. The resulting design combines
+recurrence-driven channels with KernelSynth trajectories.
+
+Design and verification continued as an iterative process. Implementation
+checks examined reproducibility and consistency of the executed equations.
+Trajectory studies examined numerical behaviour and the effect of
+initialization, and generation measurements assessed delivery cost.
+The stability constructions drew on the reviewed nonlinear and linear
+methods \citep{shao2007spectral,heaps2023stationarity}.
+This phase produced the generator and the evidence used to check the
+requirements before adopting a configuration for downstream experiments.
+Chapter~\ref{ch:development} presents the implementation, verification
+procedures, and observations.
+
+\section{Experimental Uses of the Recorded Equations}
+The implemented generator was used in three ways, according to the
+information about the equation supplied to the experiment.
+
+For forecasting pretraining, equations were executed to supply histories
+and future targets. We compared the candidate mixtures retrospectively across five real datasets.
+We used the resulting scores to assess the choice of mixture. One comparison held
+training exposure fixed; another held machine time fixed and included
+batch generation. These controls assess the training recipe under equal
+data consumption and under a shared computational budget, respectively.
+This branch produced forecasting and delivery measurements.
+
+For auxiliary supervision, a representation of the recorded equation
+provided an additional training target. Comparing runs with and without
+this target assessed its effect on forecasting and its computational cost.
+This branch produced equation-target diagnostics and forecasting
+comparisons.
+
+Diagnostics of the auxiliary equation head motivated an exploratory
+follow-up that changed the generator's stabilization mix and reduced the
+innovation scale. We evaluated forecasting error and equation-skeleton
+retrieval separately.
+
+For explanation evaluation, fixed linear equations defined the direct
+source-channel and lag references for one-step forecasts from a fixed
+pretrained model. Attribution rankings were compared with those references.
+A system with an intermediate variable examined the interpretation of
+indirect influence under the direct-dependency score. This branch produced
+a controlled case study of explanation recovery.
+The protocols and results of all three branches are presented in
+Chapter~\ref{ch:development} and Appendix~\ref{app:protocols}.
+
+\section{Analysis and Scope of the Findings}
+We interpreted the forecasting results together with data exposure,
+trajectory reuse, and generation cost, and assessed the auxiliary-training
+and explanation results against their respective targets. The analysis
+also identifies the limits imposed by the executed scenarios, training
+replications, and combined differences between recipes.
+This phase produced the findings, limitations, and proposed extensions
+discussed in Chapter~\ref{ch:conclusions}.

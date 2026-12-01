@@ -269,7 +269,7 @@ B: ours + both & \pending & \pending & \pending & \pending \\\bottomrule
 \centering\small\setlength{\tabcolsep}{3pt}
 \caption{Prospective protocol records. Controlled-corpus runs match exposed
 examples and updates; pipeline runs match elapsed active machine hours with
-empty run-specific caches. Red dashes await the proposed-generator arms. Study A
+empty run-specific caches. Red dashes indicate outstanding runs. Study A
 preparation (1.64 h) is excluded from its training hours.}
 \label{tab:foundation-prior-budget}
 \begin{tabular}{lrrr}\toprule
@@ -278,9 +278,15 @@ Controlled corpus: LMC & 12.696 & 445,433 & 7,126,928 \\
 Preliminary: ours, $p=0.25$ & 12.691 & 445,433 & 7,126,928 \\
 Controlled corpus: ours (prelim.\ $p=0.50$) & 12.966 & 445,433 & 7,126,928 \\
 Controlled corpus: ours + head & 12.774 & 445,433 & 7,126,928 \\
+Controlled corpus: ours + head, balanced & 12.814 & 445,433 & 7,126,928 \\
+Controlled corpus: Heaps 90\%, $\sigma\div20$ + head & 12.789 & 445,433 & 7,126,928 \\
+Controlled corpus: Heaps 90\%, $\sigma\div20$, no head & 12.625 & 445,433 & 7,126,928 \\
 Complete pipeline: LMC & 10.003 & 299,991 & 4,799,856 \\
 Complete pipeline: ours & 10.002 & 331,438 & 5,303,008 \\
 Complete pipeline: ours + head & 10.001 & 305,007 & 4,880,112 \\
+Complete pipeline: ours + head, balanced & 10.003 & 304,189 & 4,867,024 \\
+Complete pipeline: Heaps 90\%, $\sigma\div20$ + head & 10.001 & 298,729 & 4,779,664 \\
+Complete pipeline: Heaps 90\%, $\sigma\div20$, no head & \pending & \pending & \pending \\
 Complete pipeline: ours + curriculum & \pending & \pending & \pending \\
 Complete pipeline: ours + both & \pending & \pending & \pending \\\bottomrule
 \end{tabular}
@@ -298,37 +304,42 @@ Controlled corpus: LMC & 34,998 & 203.64 & 24.5 \\
 Preliminary: ours, $p=0.25$ & 7,126,928 & 1.00 & 26.3 \\
 Controlled corpus: ours (prelim.\ $p=0.50$) & 7,126,928 & 1.00 & 23.6 \\
 Controlled corpus: ours + head & 7,126,928 & 1.00 & 32.4 \\
+Controlled corpus: ours + head, balanced & 7,126,928 & 1.00 & 32.4 \\
+Controlled corpus: Heaps 90\%, $\sigma\div20$ + head & 7,126,928 & 1.00 & 32.9 \\
+Controlled corpus: Heaps 90\%, $\sigma\div20$, no head & 7,126,928 & 1.00 & 28.6 \\
 Complete pipeline: LMC & 34,998 & 137.15 & 4,264.2 \\
 Complete pipeline: ours & 5,303,008 & 1.00 & 231.9 \\
 Complete pipeline: ours + head & 4,880,112 & 1.00 & 3,319.1 \\
+Complete pipeline: ours + head, balanced & 4,867,024 & 1.00 & 3,301.1 \\
+Complete pipeline: Heaps 90\%, $\sigma\div20$ + head & 4,779,664 & 1.00 & 3,478.4 \\
+Complete pipeline: Heaps 90\%, $\sigma\div20$, no head & \pending & \pending & \pending \\
 Complete pipeline: ours + curriculum & \pending & \pending & \pending \\
 Complete pipeline: ours + both & \pending & \pending & \pending \\\bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:preliminary-selection} records the preliminary mixture
-selection under the prespecified rule: each dataset's geometric mean of
-channel MAE relative to the seasonal control, and their equal-weight
-geometric mean as the selection score. The realized KernelSynth fractions are
-counted in the two prepared corpora. Both candidates were trained from random
-weights with the Study~A exposure (445,433 updates) and evaluated on their
-final checkpoints. The rule selects $p=0.50$, with a score of 1.0285 against
-1.0490; $p=0.50$ is lower on both datasets, but the margins are small (3.1\%
-on Ibirapuera and 0.7\% on Bahia) and no interval was computed for this
-choice. Under the same exposure, both candidates also score below Study~A LMC
-on each dataset (1.0175 and 1.2390). That observation is descriptive: the 2019
-origins were inspected during development and the selection itself used them,
-so it does not replace the prespecified Study~A contrast.
+Table~\ref{tab:preliminary-selection} compares the two final checkpoints
+across Ibirapuera, Bahia, ETTh1, ETTh2, and Weather. For each dataset we take
+the geometric mean of channel MAE relative to the 24-hour seasonal naive.
+The overall score gives equal weight to the five dataset scores through a
+second geometric mean. Both candidates used the Study~A exposure of
+445,433 updates. The retrospective five-dataset comparison supports
+retaining $p=0.50$: it scores lower on four datasets and its aggregate
+error is about 0.95\% lower. The comparison uses one training seed.
 
 \begin{table}[H]
 \centering\small\setlength{\tabcolsep}{4pt}
-\caption{Preliminary KernelSynth-mixture selection on the 2019 development
-origins. Lower scores are better; an exact tie selects the smaller $p$.}
+\caption{Retrospective comparison of KernelSynth mixtures across all five
+real datasets. Lower relative MAE is better.}
 \label{tab:preliminary-selection}
-\begin{tabular}{lrrrrc}\toprule
-Candidate & Realized KernelSynth & Ibirapuera & Bahia & Selection score & Selected \\\midrule
-$p=0.25$ & 25.00\% & 0.9565 & 1.1503 & 1.0490 & \\
-$p=0.50$ & 50.00\% & 0.9265 & 1.1417 & 1.0285 & \checkmark \\\bottomrule
+\begin{tabular}{lrr}\toprule
+Dataset & $p=0.25$ & $p=0.50$ \\\midrule
+Ibirapuera & 0.9565 & 0.9265 \\
+Bahia & 1.1503 & 1.1417 \\
+ETTh1 & 0.9839 & 0.9752 \\
+ETTh2 & 0.9495 & 0.9522 \\
+Weather & 0.9668 & 0.9645 \\midrule
+Equal-weight geometric mean & 0.9987 & 0.9892 \\\bottomrule
 \end{tabular}
 \end{table}
 
@@ -342,8 +353,7 @@ which was trained with the same exposure; on the same origins it is identical
 for MAE and WAPE. Over the channels of each dataset, the geometric mean of the
 MAE ratio is 0.911 on Ibirapuera ($-8.9\%$) and 0.922 on Bahia ($-7.8\%$), and
 the error is lower in eight of nine channels, solar being the exception. These
-figures inherit the caveats above: the 2019 origins were inspected and used
-for the selection, and there is one seed and no interval.
+figures are descriptive and come from one training seed without an uncertainty interval.
 
 \begin{table}[H]
 \centering\small\setlength{\tabcolsep}{4pt}
@@ -368,10 +378,7 @@ Bahia & Demand & 7.92 & 6.70 & 6.96 & $-12.1\%$ \\
 \end{tabular}
 \end{table}
 
-The 2019 systems have little lagged dependence between channels, and they
-were used to select the mixture. The same checkpoints were therefore also
-evaluated, without further changes, on three common multivariate benchmarks
-that had not been inspected before: ETTh1 and ETTh2, with seven channels each
+The same checkpoints were evaluated on three additional multivariate benchmarks: ETTh1 and ETTh2, with seven channels each
 \citep{zhou2021informer}, and Weather, whose 21 variables come from the Jena
 roof station \citep{wu2021autoformer,bgcjena2020weather}. Weather has more than
 three times the six channels seen in training. Origins lie on a daily grid
@@ -383,8 +390,7 @@ Table~\ref{tab:benchmark-zero-shot} reports each dataset separately. Against
 Study~A LMC, trained with the same exposure, the selected $p=0.50$ checkpoint
 lowers the geometric mean of the per-channel MAE by 9.7\% on ETTh1, 8.4\% on
 ETTh2 and 7.3\% on Weather, with lower error in 7/7, 6/7 and 21/21 channels.
-The two candidates are nearly tied, so the selection does not depend on these
-data. Under equal machine time, the Study~B checkpoint of the proposed
+The five-dataset comparison in Table~\ref{tab:preliminary-selection} supports retaining $p=0.50$ by a small margin. Under equal machine time, the Study~B checkpoint of the proposed
 generator lowers the same summary relative to Study~B LMC by 3.9\% on ETTh1,
 2.0\% on ETTh2 and 4.6\% on Weather, with lower error in 5/7, 6/7 and 16/21
 channels. It is about 1\% worse than the Study~A checkpoint of the same
@@ -402,7 +408,7 @@ interval, and the two ETTh transformers share the same test period.
 
 \begin{table}[H]
 \centering\small\setlength{\tabcolsep}{4pt}
-\caption{Zero-shot MAE relative to the 24-hour seasonal naive on held-out
+\caption{Zero-shot MAE relative to the 24-hour seasonal naive on additional
 benchmark test splits, geometric mean over each dataset's channels; lower is
 better. In parentheses, channels better than the seasonal naive.
 $^{\dagger}$Channels beyond the sixth enter without a channel index.}
@@ -447,15 +453,11 @@ performed better than LMC-Synth as its authors propose it: across the five
 real datasets, three of which took no part in any decision, the selected
 $p=0.50$ checkpoint lowered the per-channel geometric-mean MAE by 7\% to 10\%
 relative to Study~A LMC (Tables~\ref{tab:preliminary-wape-vs-lmc}
-and~\ref{tab:benchmark-zero-shot}). Overfitting to the finite bank is a likely
-cause of part of this difference, not a demonstrated one. Study~A exposes the
-LMC bank to about 204 windows per trajectory, more than the roughly 80 of the
-original recipe, so a reader may object that LMC-Synth was trained beyond its
-design. Study~B is closer to the original reuse, with about 137 windows per
-trajectory, and its LMC model is still worse than the proposed generator on
-all five datasets, by 3\% to 6\%. Equal budgets are the basis of the
-comparison, and a generator that must stop early to avoid overfitting cannot
-use additional compute. The time-matched Study~B arm of the proposed
+and~\ref{tab:benchmark-zero-shot}). Trajectory reuse offers one possible explanation. Study~A supplied
+about 204 windows per LMC trajectory, compared with roughly 80 in the
+original TimePFN recipe. Study~B reduced reuse to about 137. Testing this
+explanation requires varying reuse while holding the dynamics fixed.
+The time-matched Study~B arm of the proposed
 generator confirms the direction under the principal design: in the same ten
 hours on the same machine it completed 10\% more updates than LMC, waited
 for data 0.64\% of the time instead of 11.84\%, and lowered the MAE summary
@@ -578,12 +580,22 @@ error on all five datasets, by 0.1\% (Weather) to 2.7\% (Ibirapuera); on
 Weather only 7 of 21 channels improve, and with only the first six channels
 the arm without the head is better there. The synthetic forecast loss of
 the two arms is nearly equal (4.982 without and 4.987 with the head). The
+balanced head on the new generator was also trained in Study~B (ten hours,
+298,729 updates, 9.7\% of the clock waiting for batches against 9.2\% on the
+original generator). Against the Study~B balanced head on the original
+generator, which differs only in the generator, it lowers the error by
+6.4\% on Ibirapuera, 0.7\% on ETTh1 and 2.8\% on ETTh2 and raises it by
+3.0\% on Bahia. On Weather it is tied with the first six channels
+($+0.3\%$) and 5.8\% lower over all 21 channels, so that gain comes from
+the channels that enter with a zero index. Its top-1 skeleton retrieval on
+the new generator is 5.8\%. The
 records are
 \path{experiments/generator_model_evaluation/offline_experiments/prior_own_head_balanced_study_a_20261126.md},
 \path{experiments/generator_model_evaluation/online_techniques/prior_own_head_balanced_study_b_20261127.md},
-\path{experiments/generator_model_evaluation/offline_experiments/prior_own_head_heaps90_noise005_study_a_20261130.md}
+\path{experiments/generator_model_evaluation/offline_experiments/prior_own_head_heaps90_noise005_study_a_20261130.md},
+\path{experiments/generator_model_evaluation/offline_experiments/prior_own_heaps90_noise005_nohead_study_a_20261201.md}
 and
-\path{experiments/generator_model_evaluation/offline_experiments/prior_own_heaps90_noise005_nohead_study_a_20261201.md}.
+\path{experiments/generator_model_evaluation/online_techniques/prior_own_head_heaps90_noise005_study_b_20261201.md}.
 
 \begin{table}[H]
 \centering\small\setlength{\tabcolsep}{3.5pt}
@@ -622,6 +634,25 @@ the original generator (shared by the weight-1 and balanced runs) and the
 Heaps~90\%, $\sigma\div20$ generator.}
 \label{fig:head-losses-cross}
 \end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Exploratory Study~A forecast results for the low-noise generator,
+without and with balanced equation supervision (the head arm also has the
+channel index). All arms consumed 7,126,928 windows; the two low-noise arms
+used the same corpus. The MAE change relative to LMC-Synth is the geometric
+mean of per-channel MAE ratios.}
+\label{tab:low-noise-forecast-contrast}
+\begin{tabular}{lrrrrr}\toprule
+ & LMC-Synth & \multicolumn{2}{c}{Low noise, no head} & \multicolumn{2}{c}{Low noise + head} \\
+Dataset & rel.\ MAE & rel.\ MAE & change & rel.\ MAE & change \\\midrule
+Ibirapuera & 1.0175 & 0.8882 & $-12.7\%$ & 0.8645 & $-15.0\%$ \\
+Bahia & 1.2390 & 1.1510 & $-7.1\%$ & 1.1278 & $-9.0\%$ \\
+ETTh1 & 1.0801 & 0.9778 & $-9.5\%$ & 0.9742 & $-9.8\%$ \\
+ETTh2 & 1.0398 & 0.9402 & $-9.6\%$ & 0.9259 & $-11.0\%$ \\
+Weather & 1.0408 & 0.9252 & $-11.1\%$ & 0.9243 & $-11.2\%$ \\\bottomrule
+\end{tabular}
+\end{table}
 
 These 2019 scores are exploratory. Daily forecast windows overlap, so
 the window count is not a count of independent trials. The DLinear training

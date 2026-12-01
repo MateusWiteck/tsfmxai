@@ -1,0 +1,195 @@
+\chapter{Original Benchmark Design and Research Plan}\label{app:benchmark-design}
+This appendix records the original benchmark proposal. The implemented
+scope and its requirements are described in Chapter~\ref{ch:requirements}.
+\section{Detailed rationale}
+
+
+The project is intended to make the same synthetic generator useful both as a
+\emph{prior} and as a \emph{benchmark}. Following the terminology used by
+DoTime \citep{thumm2026dotime}, the prior is the distribution of synthetic
+tasks used to train a model, while the benchmark provides fixed, reproducible
+tasks for evaluation. Because the generating equations and sampled components
+are known, the framework can provide supervision and evaluation references
+that are difficult to obtain from real-world observations.
+
+The framework will also allow researchers to construct synthetic scenarios
+around the questions they want to investigate. They will be able to supply
+equations within the supported vocabulary, provide initial conditions, or
+configure the relationships and constraints used for random generation.
+Alternatively, they may select an automatic generation method, such as a
+VAR(1) generator or a nonlinear generator adapted from the framework of
+\citet{shao2007spectral}. These methods represent examples of generation
+strategies that the framework can accommodate as its capabilities evolve.
+
+For each generated system, researchers will select the input series and
+forecasting targets and control which information is provided to the model.
+The roles of input and target will be defined separately from the dependencies
+between series: inputs may depend on targets, and targets may depend on inputs
+and on one another. Selected series may be hidden while remaining active in
+the underlying generator. Future target values will be reserved as training
+labels and evaluation references, while future values of selected input series
+may be provided or withheld.
+
+This flexibility will support controlled investigations of forecasting and
+explainability methods. For example, a researcher could generate three
+independent input series, allow only two to influence a target, and examine
+whether a model uses the irrelevant input and whether an explanation method
+reveals that behavior. Other experiments could hide a relevant series, change
+the forecasting targets, or compare predictions with and without access to
+future input values. Retaining the complete mechanism makes it possible to
+distinguish the dependencies responsible for generating the data from those
+used by the model.
+
+As a benchmark, the generator will produce reproducible datasets with known
+mechanisms and explanation references. Researchers will be able to compare
+methods on the same trajectories under different information conditions and
+examine how their performance changes across dependencies, lags, operators,
+and forecast horizons. Depending on the outputs supported by each method,
+evaluation will address forecasting accuracy, mechanism recovery, uncertainty
+estimation, and explanation quality.
+
+As a prior, the same framework could generate training examples with randomly
+selected information conditions, allowing models to learn both to exploit
+available future inputs and to forecast when those inputs are withheld. The
+known mechanisms could also support pretraining beyond future-value
+prediction. From a shared representation of the observed series, a model could
+forecast the horizon, recover a symbolic equation, and estimate the
+uncertainty associated with the innovations added at each step. The learnable
+uncertainty concerns the expected distribution of future errors, whose
+individual realizations remain random.
+
+\begin{samepage}
+Explanation ground truths will also support the training of explanation-aware
+models. SHAPformer illustrates a related training strategy:
+randomly masked feature coalitions allow the model to learn predictions from
+different subsets of the input, supporting SHAP- and Owen-style explanations
+at inference \citep{hertel2026shapformer}. Its synthetic ground-truth
+explanations are used for evaluation. The proposed framework will support both
+training with controlled information masks and direct supervision using
+compatible explanation targets, enabling other architectures to learn
+predictions, symbolic mechanisms, and explanations from the same synthetic
+examples. Figure~\ref{fig:dual-prior-benchmark-motivation} illustrates one
+multi-task architecture that these training examples could support.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    block/.style={draw,rounded corners=2pt,fill=blue!7,
+        minimum width=3.4cm,minimum height=1.0cm,align=center,font=\small},
+    head/.style={draw,rounded corners=2pt,fill=black!6,
+        minimum width=4.1cm,minimum height=1.0cm,align=center,font=\small},
+    flow/.style={->,>=stealth,draw,line width=0.75pt}
+]
+    \node[font=\small,align=center] (input) at (-5.2,0)
+        {observed\\time series};
+    \node[block] (encoder) at (-2.25,0)
+        {shared time-series\\encoder};
+    \node[head] (forecast) at (2.45,1.75)
+        {forecast head\\horizon and expected uncertainty};
+    \node[head] (equation) at (2.45,0)
+        {equation head\\symbolic generating mechanism};
+    \node[head] (explanation) at (2.45,-1.75)
+        {explanation head\\variable--lag contribution by horizon};
+
+    \draw[flow] (input)--(encoder);
+    \draw[flow] (encoder.east)--(forecast.west);
+    \draw[flow] (encoder.east)--(equation.west);
+    \draw[flow] (encoder.east)--(explanation.west);
+\end{tikzpicture}
+\caption{Conceptual multi-task model enabled by the synthetic prior. A shared
+time-series encoder feeds a forecasting head for future values and expected
+uncertainty, an equation-recovery head, and an explanation head. The generator
+supplies the corresponding supervision, while the benchmark retains the
+mechanisms and explanation references for evaluation.}
+\label{fig:dual-prior-benchmark-motivation}
+\end{figure}
+\end{samepage}
+
+% Evidence: ChatTS, Sections 3.2--3.5, pp. 2388--2390, and Section 4.6,
+% p. 2393; LLaVA, Sections 4.1--4.2, PDF pp. 4--5, Figure 1 and Eq. (1).
+The generated data could also support future applications in which large
+language models (LLMs) analyze time series through explanations and learned
+temporal representations. ChatTS
+illustrates the importance of this representation: it aligns a time-series
+encoder with an LLM using synthetic series, attribute descriptions, and
+question--answer pairs, and reports limitations when the same temporal data
+are supplied only as text \citep[Sections~3.2--3.5 and 4.6]{xie2025chatts}.
+The resulting series--explanation pairs could be reused in two complementary
+ways. First,
+explanations of variable--lag dependencies and contributions could be provided
+as text or structured context to guide an LLM's analysis of a series. Second,
+explanation ground truths could supervise a time-series encoder during
+training, encouraging it to retain information about these dependencies.
+A learned projection could then connect its representations to the LLM's
+input embedding space through \emph{multimodal alignment}. LLaVA provides an
+image-based example: a visual encoder produces features that a trained
+projection maps into a sequence of embeddings consumed by the language model
+\citep[Sections~4.1--4.2]{liu2023visual}. Such reuse could ultimately improve
+temporal representations and LLM-based analysis, extending the value of the
+generated supervision to future multimodal applications.
+
+\section{Formal comparison criteria}
+
+\paragraph{Three sources of disagreement.}
+Let $x$ be a forecasting input, $g$ the known generator, $f$ a forecaster
+trained on observations from $g$, and $\widehat g$ a symbolic mechanism
+identified independently from those observations. The benchmark separates the
+following quantities:
+
+\begin{align}
+\varepsilon_{\mathrm{forecast}}(x)
+&=d_y\!\left(f(x),g(x)\right),
+\label{eq:forecast-error}\\
+\varepsilon_{\mathrm{mechanism}}^{*}
+&=d_{\mathcal M}\!\left(\mathcal M(\widehat g),\mathcal M(g)\right),
+\label{eq:mechanism-error}\\
+\varepsilon_{\mathrm{explanation}}(x)
+&=d_{\mathcal E}\!\left(A(f,x),E_f(x)\right).
+\label{eq:explanation-error}
+\end{align}
+
+\noindent\textsuperscript{*}\emph{Applicability of the mechanism error:}
+this quantity is evaluated when the method exposes an explicit representation
+$\mathcal M(\cdot)$ that can be aligned with the known generator, as occurs in
+symbolic system-identification methods and explainable-by-design forecasters.
+For an explainable-by-design forecaster, $\mathcal M(\widehat g)$ in
+Eq.~\ref{eq:mechanism-error} is replaced by $\mathcal M(f)$. Post-hoc
+attribution methods are evaluated through the explanation comparisons in
+Eqs.~\ref{eq:explanation-error}--\ref{eq:symbolic-agreement}.
+
+Equation~\ref{eq:forecast-error} measures whether the forecaster returns the
+same future values as the generator. Equation~\ref{eq:mechanism-error} measures
+whether system identification recovers the generator's structure, lags,
+coefficients, nonlinear terms, and regimes at the level represented by
+$\mathcal M$. Equation~\ref{eq:explanation-error} measures whether an XAI
+method faithfully describes the mechanism actually used by the trained
+forecaster; $E_f(x)$ denotes the corresponding model-level reference.
+
+An explainable-by-design forecaster that exposes generator-compatible
+source--lag coefficients can also be evaluated through
+$d_{\mathcal M}(\mathcal M(f),\mathcal M(g))$, as in the coefficient-recovery
+setting studied with DCIts \citep{baric2026dcits}. For a black-box forecaster,
+two additional comparisons answer complementary questions:
+
+\begin{align}
+\varepsilon_{\mathrm{generator\ agreement}}(x)
+&=d_{\mathcal E}\!\left(A(f,x),E_g(x)\right),
+\label{eq:generator-agreement}\\
+\varepsilon_{\mathrm{symbolic\ agreement}}(x)
+&=d_{\mathcal E}\!\left(A(f,x),E_{\widehat g}(x)\right).
+\label{eq:symbolic-agreement}
+\end{align}
+
+The first comparison tests end-to-end agreement between the black-box
+explanation and the true process explanation; it combines any mismatch learned
+by $f$ with the behavior of the XAI method. The second tests agreement with an
+independently recovered symbolic explanation; its interpretation is paired
+with the mechanism-identification error in Eq.~\ref{eq:mechanism-error}. A
+small symbolic-agreement error becomes evidence about the true mechanism when
+$\widehat g$ also achieves a small mechanism-identification error. Together,
+these quantities separate accurate forecasting, recovery of the generating
+rule, and faithful explanation of the predictor while allowing their
+relationships to be studied explicitly.
+
+
+\input{material/03_research_plan}

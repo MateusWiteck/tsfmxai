@@ -1,0 +1,68 @@
+﻿\begin{otherlanguage*}{brazil}
+\begin{resumo}[Resumo]
+Este trabalho apresenta uma \emph{prior} sintética para o pré-treinamento
+de \emph{foundation models} de previsão de séries temporais. A prior é a
+distribuição da qual são amostrados os exemplos de treinamento. Ela
+determina quais padrões o modelo encontra durante o pré-treinamento.
+Para construir essa distribuição, desenvolvemos um gerador de séries
+multivariadas que varia as dependências entre variáveis, os \emph{lags}
+e o ruído, e preserva a equação autorregressiva usada para gerar cada
+série. Para evitar trajetórias explosivas, o gerador usa técnicas de
+estabilização e, em famílias lineares específicas, constrói coeficientes
+que garantem a estabilidade da recorrência. A equação fornece um alvo
+adicional de treinamento: além de
+prever valores futuros, o modelo pode aprender a inferir, a partir do
+histórico, a estrutura que relaciona esses valores às observações
+passadas. Em uma comparação exploratória com a mesma arquitetura e o
+mesmo número de atualizações, a prior proposta reduziu em 9 a 15\% a
+média geométrica do erro absoluto médio (MAE) por canal em relação ao
+LMC-Synth, nossa referência, em cinco conjuntos de dados reais. As equações do gerador
+também servem como referência para avaliar métodos de explicabilidade
+pós-hoc. Em um modelo de previsão pré-treinado, comparamos
+\emph{Gradient} e \emph{Gradient} $\times$ \emph{Input} para verificar
+quantas dependências diretas da equação cada método recupera.
+\emph{Gradient} apresentou maior capacidade de recuperação nos
+cenários avaliados. Assim, a mesma prior que fornece dados para
+pré-treinamento também permite avaliar explicações com base em
+dependências conhecidas.
+
+\smallskip\noindent\textbf{Palavras-chave:} Modelos fundacionais para séries temporais.
+Dados sintéticos. Previsão de séries temporais. Inteligência artificial explicável.
+Regressão simbólica.
+\end{resumo}
+\end{otherlanguage*}
+\begin{resumo}[Abstract]
+Time-series foundation models learn to forecast from large collections of
+examples. When these examples are synthetic, the generator defines the
+distribution of training tasks, or \emph{prior}, and determines which
+temporal patterns the model encounters during pretraining. This work
+presents a forecasting prior built with a synthetic multivariate
+time-series generator that retains the autoregressive equations used to
+generate the data. The generator varies dependencies across channels,
+lags, and noise, and produces multiple trajectories from the same
+equation. To prevent explosive trajectories, the generator uses
+stabilization techniques and, for specific linear families, constructs
+coefficients that guarantee recurrence stability. The retained
+equations also provide supervision for an
+auxiliary task that recovers the structure of the generating mechanism
+from the observed history.
+In an exploratory comparison using the same architecture and number of
+training updates, the proposed prior reduced the geometric mean of
+channel-level mean absolute errors by 9 to 15\% across five real-world
+datasets relative to LMC-Synth, our baseline. This result shows that the training
+distribution produced by the generator can improve forecasting on real
+data under the conditions evaluated.
+The same generating mechanisms also provide references for evaluating
+post-hoc explanations. We demonstrate this use with a pretrained
+forecasting foundation model by comparing Gradient and Gradient
+$\times$ Input on their recovery of direct dependencies in the generating
+equations. Gradient showed a greater ability to recover direct dependencies.
+The study shows how a training prior can
+also provide verifiable references for investigating which dependencies
+a model uses to forecast.
+
+\smallskip\noindent\textbf{Keywords:} Time series foundation models.
+Synthetic data. Time series forecasting. Explainable artificial intelligence.
+Symbolic regression.
+\end{resumo}
+
