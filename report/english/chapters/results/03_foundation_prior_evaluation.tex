@@ -555,7 +555,7 @@ by Heaps with probability 0.9 (Jacobian 0.1), and the innovation standard
 deviation is drawn from $U(0.0005, 0.005)$ instead of $U(0.01, 0.1)$. It
 therefore has its own corpus (7,126,928 windows), and its contrasts mix the
 generator and the head. A control on the same corpus without the head and
-channel index is running and will separate the two. The
+channel index separates the two. The
 balanced schedule was also run in Study~B. Each run's validation curves are
 measured on its own validation corpus
 (Figure~\ref{fig:head-losses-all-runs}), so the final checkpoints were also
@@ -568,13 +568,22 @@ true skeleton among 3,568 to 4,174 distinct skeletons is at most 6.9\%, and
 8.9\% for the channels whose innovation is less than half of the context
 scale. In forecasting, the Heaps~90\% arm with the head has the lowest error of all Study~A
 arms on all five datasets. It improves over the balanced head by 0.1--5.1\%
-and over the arm without a head by 0.1--6.7\%, with the largest changes on
-Ibirapuera, ETTh2 and Weather. Because the generator changed, this gain is
-not evidence for the head. The records are
+and over the original arm without a head by 0.1--6.7\%, with the largest changes on
+Ibirapuera, ETTh2 and Weather. The control shows that most of this gain
+comes from the generator. Without the head, the new generator lowers the
+error of the original arm without a head by 4.1\% on Ibirapuera and
+Weather and by 1.3\% on ETTh2, and raises it by 0.3--0.8\% on Bahia and
+ETTh1. On the same corpus, adding the head and channel index lowers the
+error on all five datasets, by 0.1\% (Weather) to 2.7\% (Ibirapuera); on
+Weather only 7 of 21 channels improve, and with only the first six channels
+the arm without the head is better there. The synthetic forecast loss of
+the two arms is nearly equal (4.982 without and 4.987 with the head). The
+records are
 \path{experiments/generator_model_evaluation/offline_experiments/prior_own_head_balanced_study_a_20261126.md},
-\path{experiments/generator_model_evaluation/online_techniques/prior_own_head_balanced_study_b_20261127.md}
+\path{experiments/generator_model_evaluation/online_techniques/prior_own_head_balanced_study_b_20261127.md},
+\path{experiments/generator_model_evaluation/offline_experiments/prior_own_head_heaps90_noise005_study_a_20261130.md}
 and
-\path{experiments/generator_model_evaluation/offline_experiments/prior_own_head_heaps90_noise005_study_a_20261130.md}.
+\path{experiments/generator_model_evaluation/offline_experiments/prior_own_heaps90_noise005_nohead_study_a_20261201.md}.
 
 \begin{table}[H]
 \centering\small\setlength{\tabcolsep}{3.5pt}
@@ -592,7 +601,7 @@ original & none & -- & -- & 0.9265 & 1.1417 & 0.9752 & 0.9522 & 0.9645 \\
 original & weight 1 & 0.8\% & 1.8\% & 0.9184 & 1.1321 & 0.9743 & 0.9620 & 0.9707 \\
 original & balanced & 2.3\% & 4.0\% & 0.9111 & 1.1293 & 0.9764 & 0.9670 & 0.9745 \\
 Heaps 90\%, $\sigma\div20$ & balanced & 2.0\% & 6.9\% & 0.8645 & 1.1278 & 0.9742 & 0.9259 & 0.9243 \\
-Heaps 90\%, $\sigma\div20$ & none & -- & -- & \pending & \pending & \pending & \pending & \pending \\\bottomrule
+Heaps 90\%, $\sigma\div20$ & none & -- & -- & 0.8882 & 1.1510 & 0.9778 & 0.9402 & 0.9252 \\\bottomrule
 \end{tabular}
 \end{table}
 
