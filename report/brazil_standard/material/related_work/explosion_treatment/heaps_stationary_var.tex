@@ -7,7 +7,7 @@ VAR models. For $\mathbf{x}_t=\sum_{\ell=1}^{L}\mathbf C_\ell
 \mathbf{x}_{t-\ell}+\boldsymbol\varepsilon_t$, causal stationarity requires
 the roots of \mbox{$\det(I-\sum_{\ell=1}^{L}\mathbf C_\ell z^\ell)=0$} to lie
 outside the unit circle, equivalently $\rho(\mathbf B)<1$ for the companion
-matrix $\mathbf B$. Sections~2.1--2.2 (pp.~3--5 of the arXiv version) map
+matrix $\mathbf B$. \citet{heaps2023stationarity} maps
 unconstrained matrices to partial-autocorrelation matrices:
 \begin{equation}
  \mathbf P_\ell^{\mathrm{PAC}}
@@ -16,7 +16,7 @@ unconstrained matrices to partial-autocorrelation matrices:
 \label{eq:heaps-pac-map}
 \end{equation}
 The symmetric inverse square root maps a singular value $u\geq0$ to
-$u/\sqrt{1+u^2}<1$. The Appendix (pp.~11--12) reconstructs the VAR coefficients
+$u/\sqrt{1+u^2}<1$. Heaps reconstructs the VAR coefficients
 from these matrices and a positive-definite innovation covariance.
 \citet{ansley1986reparameterizing} established the earlier unconstrained
 parameterization; Heaps introduces symmetric square roots, a compatible
@@ -29,7 +29,7 @@ reverse recursion and stores the resulting $\mathbf C_\ell$ as linear ASTs.
 Sampling the joint lag history from its stationary Gaussian law gives strict
 and second-order stationarity from the first generated sample. Signed
 coefficients and variable--lag support are read from the final equations.
-Sections~3.3--3.4 distinguish shrinkage of intermediate parameters from
+\citet{heaps2023stationarity} distinguishes shrinkage of intermediate parameters from
 structural sparsity: isolated zeros generally change under the transformations.
 Accordingly, support must be measured after reconstruction, and an imposed
 coefficient mask requires renewed certification. The sampling distribution

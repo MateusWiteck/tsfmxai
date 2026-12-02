@@ -7,14 +7,13 @@ expressions and multivariate time series at the scale required to pretrain
 SymTime. The paper belongs in this subsection because its learned output is a
 general-purpose time-series representation for downstream analysis. The
 symbolic expression acts as a second, semantically aligned view during
-pretraining. This differs from the symbolic-regression methods in
-Section~1.2, whose learned output is the equation itself.
+pretraining. This differs from the symbolic-regression methods, whose learned output is the equation itself.
 
 \paragraph{The complete generated object.}
 S$^2$Generator first samples a vector-valued algebraic map
 $\mathbf f_{\mathrm{S^2}}:\mathbb R^{M_{\mathrm{S^2}}}\rightarrow
 \mathbb R^{N_{\mathrm{S^2}}}$ and then samples the input trajectories to which
-that map is applied. In the common notation of Table~\ref{tab:notation}, one
+that map is applied. In the common notation, one
 example is
 
 \begin{equation}

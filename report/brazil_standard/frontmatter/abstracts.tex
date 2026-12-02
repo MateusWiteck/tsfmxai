@@ -9,17 +9,19 @@ multivariadas que varia as dependências entre variáveis, os \emph{lags}
 e o ruído, e preserva a equação autorregressiva usada para gerar cada
 série. Para evitar trajetórias explosivas, o gerador usa técnicas de
 estabilização e, em famílias lineares específicas, constrói coeficientes
-que garantem a estabilidade da recorrência. A equação fornece um alvo
+que garantem a estabilidade da recorrência. A equação que gerou as trajetórias fornece um alvo
 adicional de treinamento: além de
 prever valores futuros, o modelo pode aprender a inferir, a partir do
 histórico, a estrutura que relaciona esses valores às observações
-passadas. Em uma comparação exploratória com a mesma arquitetura e o
-mesmo número de atualizações, a prior proposta reduziu em 9 a 15\% a
+passadas. Em uma comparação exploratória sob a mesma configuração
+experimental, a prior proposta reduziu em 9 a 15\% a
 média geométrica do erro absoluto médio (MAE) por canal em relação ao
-LMC-Synth, nossa referência, em cinco conjuntos de dados reais. As equações do gerador
+LMC-Synth, um gerador de séries temporais com dependências entre variáveis
+usado como referência, em cinco conjuntos de dados reais. As equações do gerador
 também servem como referência para avaliar métodos de explicabilidade
 pós-hoc. Em um modelo de previsão pré-treinado, comparamos
-\emph{Gradient} e \emph{Gradient} $\times$ \emph{Input} para verificar
+\emph{Gradient} e \emph{Gradient} $\times$ \emph{Input}, dois métodos de
+explicabilidade muito difundidos, para verificar
 quantas dependências diretas da equação cada método recupera.
 \emph{Gradient} apresentou maior capacidade de recuperação nos
 cenários avaliados. Assim, a mesma prior que fornece dados para

@@ -6,13 +6,9 @@ For the synthetic explanation benchmark, its source-channel and lag
 occurrences define a set of direct dependencies. For auxiliary supervision,
 an encoder maps the equation structure to a numerical target associated
 with the corresponding channel. The training and evaluation protocols
-specify which of these objects is used in each comparison. The structural
-reference feeds the post-hoc evaluation in
-Section~\ref{sec:generator-post-hoc-explainability}; the encoded expression
-feeds the auxiliary-supervision comparison in
-Section~\ref{sec:foundation-prior-results}.
+specify which of these objects is used in each comparison. The structural reference feeds the post-hoc evaluation, and the encoded
+expression feeds the auxiliary-supervision comparison.
 
-Figure~\ref{fig:chronos2-modification} shows where channel embeddings and the equation head enter Chronos-2.
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth,height=0.75\textheight,keepaspectratio]{../diagrams/pdf/chronos2_modification.pdf}
@@ -22,7 +18,7 @@ Figure~\ref{fig:chronos2-modification} shows where channel embeddings and the eq
 
 
 The implemented post-hoc case study uses the one-step structural support of
-the fixed generator equations as its reference (Section~\ref{sec:generator-post-hoc-explainability}).
+the fixed generator equations as its reference.
 The broader contracts for horizon-dependent, local, and coalition-based
 references remain to be completed.
 %

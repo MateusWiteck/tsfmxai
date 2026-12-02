@@ -43,18 +43,17 @@ expression; the innovation is added afterwards at every step.
 \subparagraph{Construction settings used in the tables.}
 The Jacobian calculation uses $r_D=1$, $q_w=1.25$, target gain 0.9, and safety
 multiplier 0.95. It scales the complete AST to meet both the sensitivity and
-domain-containment checks of Section~\ref{sec:implemented-domain-contraction}.
+domain-containment checks.
 The Shao--Wu-inspired construction uses target gain 0.8 and safety multiplier 0.95.
 Factor saturation replaces lag leaves inside nonlinear products by their
 hyperbolic tangents, then checks global sensitivity using the condition of
-\citet[Theorem~5.1]{shao2007spectral}, as detailed in
-Section~\ref{sec:implemented-shao-wu}. It preserves standalone linear terms
+\citet{shao2007spectral}. It preserves standalone linear terms
 before applying its root multiplier. Even a candidate already within a
 target bound receives the implementation's 0.95 safety multiplier.
 
 \subparagraph{How the Heaps column is matched to a linear example.}
 Heaps constructs a linear VAR from free parameter matrices and an innovation
-covariance \citep[Sections~2.1--2.2 and Appendix]{heaps2023stationarity}.
+covariance \citep{heaps2023stationarity}.
 For this illustration, each scalar coefficient in the original linear formula
 is supplied as the corresponding one-by-one free matrix $\mathbf U_\ell$;
 missing lags receive zero. This is an explicit comparison convention, with
@@ -65,9 +64,8 @@ divide that intercept by one minus the sum of the final AR coefficients.
 With one lag, free entry 2 consequently produces coefficient
 $2/\sqrt{5}\approx0.894427$. In R4, the free entries at lags 1 and 3 also
 produce a coefficient at lag 2. Nonlinear rows indicate the linear scope of
-this constructor. Section~\ref{sec:implemented-heaps} explains its standard
-stationary-history sampling; the equations below describe the transition rule
-separately from that initialization choice.
+this constructor. The equations below describe the transition rule
+separately from stationary-history sampling.
 
 \subparagraph{Reproduction and interpretation.}
 The input equations are actual outputs of

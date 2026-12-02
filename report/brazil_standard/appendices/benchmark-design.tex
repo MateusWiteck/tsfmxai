@@ -1,6 +1,5 @@
 \chapter{Original Benchmark Design and Research Plan}\label{app:benchmark-design}
-This appendix records the original benchmark proposal. The implemented
-scope and its requirements are described in Chapter~\ref{ch:requirements}.
+This appendix records the original benchmark proposal.
 \section{Detailed rationale}
 
 
@@ -113,7 +112,7 @@ temporal representations. ChatTS
 illustrates the importance of this representation: it aligns a time-series
 encoder with an LLM using synthetic series, attribute descriptions, and
 question--answer pairs, and reports limitations when the same temporal data
-are supplied only as text \citep[Sections~3.2--3.5 and 4.6]{xie2025chatts}.
+are supplied only as text \citep{xie2025chatts}.
 The resulting series--explanation pairs could be reused in two complementary
 ways. First,
 explanations of variable--lag dependencies and contributions could be provided
@@ -124,7 +123,7 @@ A learned projection could then connect its representations to the LLM's
 input embedding space through \emph{multimodal alignment}. LLaVA provides an
 image-based example: a visual encoder produces features that a trained
 projection maps into a sequence of embeddings consumed by the language model
-\citep[Sections~4.1--4.2]{liu2023visual}. Such reuse could ultimately improve
+\citep{liu2023visual}. Such reuse could ultimately improve
 temporal representations and LLM-based analysis, extending the value of the
 generated supervision to future multimodal applications.
 

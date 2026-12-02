@@ -7,8 +7,7 @@ the executed four-family experiment introduced in
 Section~\ref{sec:generator-evaluation-protocol}.\footnote{Notebook 6. Its
 complete saved record includes configuration, seeds, source hashes, and
 reproduction instructions.}
-The Shao--Wu row uses the product-lag saturation mode of
-Section~\ref{sec:implemented-shao-wu}, the construction retained for the
+The Shao--Wu row uses the product-lag saturation mode, the construction retained for the
 benchmark. The sampled trees use lags 1--16, the default lag range of the
 generators.
 All families use 5,000 mechanisms, one channel, one trajectory per mechanism,
@@ -119,7 +118,7 @@ Heaps VAR & 29.36 & 22.98 & 0.22 & 0.02 & 0.30 \\
 \caption{Tail diagnostics at $h=384$, as percentages of all 5,000 attempts.
 Flatness uses tolerance 0.15 with 24-step windows and 48-step persistence;
 flattening and amplitude decline require at least a 50\% reduction from the
-initial window, as defined in Section~\ref{sec:generator-diagnostics}.
+initial window.
 Labels may overlap.}
 \label{tab:generator-tail-outcomes}
 \end{table}
@@ -155,9 +154,6 @@ provide operational dataset strata together with their noise scale, tolerance,
 and observation duration.
 
 \subparagraph{Verification and reproduction.}
-The retained mechanism information is described in
-Section~\ref{sec:generator-guarantee-comparison}, and the planned explanation
-references are developed in Section~\ref{sec:ground-truth-generation}.
 Generator unit tests cover bound propagation, covariance checks,
 synchronous updates, seeds, and failure accounting; the notebooks preserve
 the empirical evidence and its complete reproduction record.

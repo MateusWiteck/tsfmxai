@@ -182,7 +182,7 @@ at every step: all observations stay bounded, and the sensitivity estimate
 remains applicable.
 
 \subparagraph{Connection to the published theory.}
-\citet[Definition~6 and Theorems~15--16]{tran2019convergence} develop the
+\citet{tran2019convergence} develop the
 relationship between contraction and \emph{incremental stability}, the
 decrease of differences between trajectories. The fixed weighted norm and
 box argument above are the project's sufficient construction for this
@@ -253,8 +253,7 @@ multipliers in the sensitivity bound: with $q_w=1.25$, offset $d=15$
 stronger attenuation of the whole expression. With the innovation scale
 held fixed, that attenuation can weaken dependence on the history and
 increase the relative influence of noise. These possible effects motivate
-the amplitude and nearly constant-tail diagnostics in
-Section~\ref{sec:generator-diagnostics}. The bound is a sufficient condition;
+the amplitude and nearly constant-tail diagnostics. The bound is a sufficient condition;
 an expression exceeding it may still satisfy a different stability criterion.
 
 \paragraph{Step 5: Draw Initial Histories and Generate Trajectories}
@@ -271,14 +270,13 @@ inside the certified interval.
 \subparagraph{Stationary law and initialization.}
 For each fixed sampled mechanism, the contraction and bounded invariant
 domain above, together with i.i.d. innovations, satisfy the conditions of
-\citet[Theorem~1]{diaconis1999iterated} for a unique stationary distribution
+\citet{diaconis1999iterated} for a unique stationary distribution
 of the lag state. The state distribution approaches this law from an
 arbitrary initial history inside the box. Strict stationarity from the
 start requires drawing the initial lag state jointly from that stationary
 law, independently of future innovations. Our uniform history sampling can
 instead produce an initialization transient, during which the distribution
-changes as the process approaches its stationary law. As discussed in
-Section~\ref{sec:generator-properties}, containment and forgetting still
+changes as the process approaches its stationary law. Containment and forgetting still
 hold throughout that transient.
 
 \paragraph{Step 6: Test the Implementation by Simulation}
@@ -288,6 +286,5 @@ remain inside the chosen interval and whether local Jacobian values respect
 the verified gain. This can reveal an error in the bound calculation, lag
 ordering, or trajectory execution. The mathematical guarantee comes from
 the full-domain checks in Steps 3--4; the simulations provide an additional
-implementation check. The common diagnostics in
-Section~\ref{sec:generator-diagnostics} then measure explosions, low amplitude,
+implementation check. The common diagnostics then measure explosions, low amplitude,
 and nearly constant tails under the declared evaluation protocol.

@@ -8,7 +8,6 @@ Its terminals are numerical parameters and past observations; addition,
 multiplication, and the hyperbolic tangent combine them into expressions.
 The symbol $t$ labels the observation being generated. Each update computes
 its value from the available lag history and the mechanism's fixed parameters.
-Table~\ref{tab:generator-vocabulary} defines the five elements of this language.
 
 \begin{table}[H]
 \centering\small
@@ -74,8 +73,7 @@ example
 each update adds seven to the previous value. Starting from $x_0$, the
 sequence is $x_0,x_0+7,x_0+14,\ldots$. Thus a trend can be represented using
 only a lag leaf, a constant, and addition. This example has lag derivative
-equal to one: the strict contraction conditions in
-Section~\ref{sec:generator-stability} select a narrower set of mechanisms.
+equal to one: the strict contraction conditions select a narrower set of mechanisms.
 The shared vocabulary describes expressions; each generation family adds
 its own admissibility conditions.
 
@@ -85,12 +83,11 @@ adds the innovation $\varepsilon_{k,t}$ according to the selected noise law,
 and the initial history supplies the observations required by the lags.
 These choices are recorded alongside the expression. The original sampler
 and bounded-domain constructor use sums and products. The Shao--Wu
-construction (Section~\ref{sec:implemented-shao-wu}) wraps lag leaves in
+construction wraps lag leaves in
 $\tanh$ within nonlinear products, or applies $\tanh$ once after each
 complete product, according to the selected mode. The first choice checks
 global moment contraction; the second checks a uniform amplitude moment
-bound. Heaps
-(Section~\ref{sec:implemented-heaps}) expresses its linear VAR coefficients
+bound. Heaps expresses its linear VAR coefficients
 using parameters, lag leaves, sums, and products between coefficients and
 observations.
 
@@ -98,7 +95,7 @@ observations.
 The corresponding node classes and bindings are defined in
 \path{src/tsfmxai/representations/expression.py}. The base sampler uses
 parameters, lags, addition, and multiplication. Specialized constructors can
-also introduce $\tanh$, as shown in Table~\ref{tab:generator-vocabulary}.
+also introduce $\tanh$.
 
 \subparagraph{Size of the encoder input.}
 The Transformer encoder that maps an AST to its canonical form reads the tree

@@ -10,15 +10,14 @@ its inputs provides a reference for direct temporal dependencies.
 Studies of synthetic priors and known-mechanism explanation evaluation
 informed this choice \citep{ansari2025chronos2,taga2025timepfn,
 baric2021benchmarking,hertel2026shapformer}. This phase produced the problem
-statement, objectives, and conceptual distinctions presented in
-Chapters~\ref{ch:introduction} and~\ref{ch:background}.
+statement, objectives, and conceptual distinctions.
 
 \section{Requirements Specification}
 We translated the two uses of the generator into requirements for
 configurability, numerical validity, reproducibility, batch delivery, and
 evaluation. Recording the executed mechanism connects each accepted example
-to its generating process. This phase produced the requirements in
-Chapter~\ref{ch:requirements}, which guide implementation and verification.
+to its generating process. This phase produced the requirements that guide implementation and
+verification.
 
 \section{Iterative Design, Implementation, and Verification}
 Development began with univariate studies of autoregressive coverage,
@@ -36,8 +35,6 @@ The stability constructions drew on the reviewed nonlinear and linear
 methods \citep{shao2007spectral,heaps2023stationarity}.
 This phase produced the generator and the evidence used to check the
 requirements before adopting a configuration for downstream experiments.
-Chapter~\ref{ch:development} presents the implementation, verification
-procedures, and observations.
 
 \section{Experimental Uses of the Recorded Equations}
 The implemented generator was used in three ways, according to the
@@ -68,8 +65,8 @@ pretrained model. Attribution rankings were compared with those references.
 A system with an intermediate variable examined the interpretation of
 indirect influence under the direct-dependency score. This branch produced
 a controlled case study of explanation recovery.
-The protocols and results of all three branches are presented in
-Chapter~\ref{ch:development} and Appendix~\ref{app:protocols}.
+The generator and forecasting protocols are presented in
+Appendix~\ref{app:protocols}.
 
 \section{Analysis and Scope of the Findings}
 We interpreted the forecasting results together with data exposure,
@@ -77,5 +74,4 @@ trajectory reuse, and generation cost, and assessed the auxiliary-training
 and explanation results against their respective targets. The analysis
 also identifies the limits imposed by the executed scenarios, training
 replications, and combined differences between recipes.
-This phase produced the findings, limitations, and proposed extensions
-discussed in Chapter~\ref{ch:conclusions}.
+This phase produced the findings, limitations, and proposed extensions.

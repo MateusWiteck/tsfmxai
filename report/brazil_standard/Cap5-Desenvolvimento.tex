@@ -7,19 +7,20 @@ notebooks retain the experiment configurations, observed results, and
 reproduction instructions. The forecasting studies use Chronos-2
 \citep{ansari2025chronos2} as a backbone or as a frozen reference forecaster,
 depending on the experiment.
+The proposed prior uses KernelSynth \citep{ansari2024chronos} to generate some
+of its channels. The forecasting studies compare the proposed prior with an
+adapted implementation of TimePFN's LMC-Synth \citep{taga2025timepfn}.
 
 \section{Design and Implementation}
-The simulator constructs the training sample in three steps. It first
-chooses the channels and their allowed dependencies. It then draws
-equations for the channels governed by recurrences and samples the
-trajectories used for the KernelSynth channels. Finally, it advances the
+The simulator constructs the training sample in three main steps. It first
+assigns each channel to KernelSynth or to an explicit autoregressive
+recurrence, then selects the allowed dependencies for the recurrent channels.
+It then draws equations for the recurrent channels and samples trajectories
+for the KernelSynth channels. Finally, it advances the
 system in time and returns a window split into the history and forecast
 target. A mechanism records the equations and their parameters. A trajectory is
 one realization of that mechanism from a chosen history and disturbances.
-A window is the segment supplied to the forecasting model. Multiple windows
-can share a trajectory, and multiple trajectories can share a mechanism.
-These distinctions determine how much new data the model sees even when
-the number of consumed windows is held fixed.
+A window is the segment supplied to the forecasting model.
 
 Figure~\ref{fig:pipeline} follows the synthetic data and retained equations through training.
 \begin{figure}[htbp]

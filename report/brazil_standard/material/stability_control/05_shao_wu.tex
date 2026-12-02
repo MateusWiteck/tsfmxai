@@ -16,7 +16,7 @@ the same equation twice from different histories, then supplying exactly the
 same sampled noise value to both runs at every future step. A decreasing
 distance then measures the loss of dependence on their initial histories.
 
-\citet[Section~3, Eq.~(3.1), electronic reprint p.~5]{shao2007spectral}
+\citet{shao2007spectral}
 formalize this comparison as \emph{geometric moment contraction} (GMC).
 For the second-moment version used here,
 \begin{equation}
@@ -43,7 +43,7 @@ historical vectors required for the next update, and write
 \end{equation}
 Here $F_{\mathcal T}$ is the deterministic expression executed by the AST.
 We use the following specialization of
-\citet[Theorem~5.1 and its proof, electronic reprint pp.~11--12]{shao2007spectral}
+\citet{shao2007spectral}
 to second moments:
 \begin{enumerate}
 \item The update rule is measurable and fixed over time. Its innovations
@@ -186,8 +186,7 @@ chosen prior and execution.
 Gaussian innovations have unbounded support. A finite amplitude threshold
 can therefore be crossed even by a process with a uniform second-moment
 bound or a stationary law. Tail flatness, low amplitude, and their observed
-changes remain empirical diagnostics, as defined in
-Section~\ref{sec:generator-diagnostics}.
+changes remain empirical diagnostics.
 
 \subparagraph{Independent innovations and the interpretation of convergence.}
 \label{sec:implemented-shao-wu-independent-noise}
@@ -197,7 +196,7 @@ innovation streams, derived from the root seed and trajectory index.
 
 For the factor mode, the contraction and moment assumptions imply
 forgetting of initialization and convergence in distribution to a common
-stationary law. \citet[Theorem~2, p.~427; discussion pp.~426--428]{wu2004iterated}
+stationary law. \citet{wu2004iterated}
 give the underlying random-iteration result. Applying it separately to two
 independent runs gives
 \begin{equation}

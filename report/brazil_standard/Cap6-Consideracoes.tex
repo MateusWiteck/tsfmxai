@@ -1,55 +1,60 @@
 \chapter{Final Considerations}\label{ch:conclusions}\label{sec:conclusion}
-\section{Findings}
-The project delivered a multivariate prior for pretraining a forecasting
-foundation model. Its hybrid recipe combines univariate KernelSynth
-patterns with channels driven by explicit lagged equations. In the
-reported Chronos-2 runs, the proposed recipe reduced forecast error
-relative to the adapted LMC-Synth recipe on ETTh1, ETTh2, and Weather,
-both with matched exposure and with matched training time. In ten hours
-on the same machine, it supplied 5.30 million windows versus 4.80 million
-for LMC-Synth and reduced the share of time spent waiting for batches from
-11.84\% to 0.64\%, corresponding to approximately $18\times$ less time waiting for batches in the original Study~B configuration (Section~\ref{sec:foundation-prior-results}).
+\section{Answers to the Research Questions}
 
-In an exploratory Study~A run, the low-noise generator with balanced
-equation supervision reduced MAE by 9--15\% relative to LMC-Synth across
-the five real datasets at matched exposure (Table~\ref{tab:low-noise-forecast-contrast}).
-The generator used Heaps for 90\% of channels that read only their own past
-and one twentieth of the original innovation standard deviation. The
-comparison evaluates this complete configuration. The matched control on
-the same corpus without the auxiliary head and channel index reduced MAE by
-7--13\% relative to LMC-Synth, so most of the gain comes from the
-generator. On that corpus the head and channel index lowered the error by
-another 0.1--2.7\%, with one seed and no intervals.
+\textbf{RQ1. Does pretraining on synthetic series with explicit direct
+dependencies improve forecasting on real-world datasets?}
+In the experiments, Chronos-2 pretrained on the proposed prior achieved
+lower forecast error than the same architecture pretrained on LMC-Synth
+on ETTh1, ETTh2, and Weather, both at matched training exposure and at
+matched machine time. In the exploratory matched-exposure study, the
+low-noise prior without auxiliary supervision reduced MAE by 7--13\%
+relative to LMC-Synth across the five real datasets.
 
-The two budgets show why the prior includes the data delivery recipe.
-Matching exposure isolates differences between the sets of training
-windows, including their dependence structure and reuse. Matching machine
-time also captures the cost of supplying those windows during training.
-Under that budget, the faster delivery of the proposed recipe allowed the
-model to consume more examples. The experiment measures the resulting
-forecasting performance of the complete pipeline.
+The time-matched comparison also captures the cost of supplying training
+data. In the original ten-hour run, the proposed recipe supplied 5.30
+million windows versus 4.80 million for LMC-Synth, while the share of
+active time spent waiting for batches fell from 11.84\% to 0.64\%.
+The low-noise variant without the auxiliary head maintained a similarly
+low batch wait of 0.66\% and reduced forecasting error by 0.8--3.8\%
+relative to the original recipe without the head across the five datasets
+when evaluated with all channels. These results support the proposed
+recipe under the tested conditions. The comparison measures the combined
+effect of the dynamics, trajectory reuse, and data delivery.
 
-Exact equation-skeleton retrieval reached 6.9\% at rank one on fresh samples
-from the low-noise generator. This measures the auxiliary head's recovery
-of the generating equation structure.
+\textbf{RQ2. How accurately does auxiliary supervision recover the
+generating structure, and how does it affect forecasting?}
+On fresh samples from the low-noise generator, the auxiliary head
+retrieved the exact equation skeleton at rank one in 6.9\% of cases.
+At matched
+exposure on the low-noise corpus, adding the auxiliary head and channel
+index reduced MAE by 0.1--2.7\% on all five real datasets relative to the
+control without either component. This improvement across datasets was
+observed in the configuration that reduced innovation noise and increased
+the use of Heaps stabilization. Lower innovation noise makes the recurrence
+signal more prominent, and both generator settings changed together. Under the ten-hour budget, the low-noise
+auxiliary variant completed 11\% fewer updates than its control because
+teacher targets were computed serially during training. Its forecasts had
+lower error on Ibirapuera and Weather and higher error on Bahia. The
+matched-exposure comparison thus shows a small forecasting gain from the
+auxiliary configuration, alongside limited exact equation recovery.
 
-The equations also provide training targets for the auxiliary equation
-output and references for evaluating explanations. Under the time budget, the auxiliary output reduced the number of
-updates and its forecast error moved in different directions across
-datasets. These runs provide no consistent gain from equation supervision. In the separate explanation study,
-plain gradients recovered more direct inputs than gradients multiplied
-by input values in all four scenarios, reaching about three out of seven
-in the strongest case
-(Section~\ref{sec:generator-post-hoc-explainability}).
+\section{Library Contribution}
+The library combines KernelSynth channels with channels governed by
+explicit lagged equations. It records the equations, configurations, and
+seeds needed to reproduce the generated cases. Users can obtain controlled
+series and the direct inputs of their generating equations for explanation
+evaluation without constructing each reference by hand. In a
+demonstration with a frozen forecaster, plain gradients recovered more
+direct inputs than gradients multiplied by input values in all four
+scenarios and recovered about three of seven in the strongest case.
 
 \section{Limitations}
 The forecasting comparisons use one seed per run, and paired uncertainty
-intervals are still pending. The recipes differ in both the dynamics they
-generate and how often they reuse a trajectory. The comparisons measure
-the joint effect of those choices. The equation-head evaluation on wider
-systems used an exploratory adjustment for channels beyond the six seen
-during training. The explanation study uses one-step forecasts from one
-model on fixed linear equations.
+intervals are still pending. Separating the effect of explicit dependencies
+from trajectory reuse requires varying those factors independently. The
+equation-head evaluation on wider systems used an exploratory adjustment
+for channels beyond the six seen during training. The library demonstration
+uses one-step forecasts from one model on fixed linear equations.
 
 \section{Future Work}
 Repeat the forecasting comparisons across seeds and quantify uncertainty

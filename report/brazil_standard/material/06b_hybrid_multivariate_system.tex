@@ -9,7 +9,6 @@ equation whose lag leaves select observations from the multivariate history.
 The stability controls and initialization policies described above determine
 which recurrent mechanisms and starting histories can be used.
 
-Figure~\ref{fig:generator-internals} shows how the generator assembles a system and records its equations.
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth,height=0.75\textheight,keepaspectratio]{../diagrams/pdf/generator_internals.pdf}
@@ -28,5 +27,4 @@ intended lag relationships between channels.
 
 
 The resulting synchronized trajectory retains the channel equations and
-generation metadata. Section~\ref{sec:benchmark-evaluation} describes how
-training windows are extracted and delivered from these trajectories.
+generation metadata. Training windows are extracted and delivered from these trajectories.

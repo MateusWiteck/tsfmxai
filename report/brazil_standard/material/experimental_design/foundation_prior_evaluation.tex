@@ -30,7 +30,7 @@ equation head.
 Chronos-2 splits each series into non-overlapping patches of 16 steps, maps
 each patch to one embedding with a residual network, and applies rotary
 position embeddings (RoPE) in its time attention
-\citep[p.~5]{ansari2025chronos2}. The residual network receives the 16 values
+\citep{ansari2025chronos2}. The residual network receives the 16 values
 in fixed input positions, so the step at lag $t-3$ and the step at lag $t-7$
 enter through different weights rather than being averaged. With a 96-step
 context, all lags up to 16 used by the generator lie in the last context patch,
@@ -48,7 +48,7 @@ lags.
 \subparagraph{Group attention: channel index.}
 Group attention aggregates information across the series of one example at
 each token index. It omits positional embeddings because the series of a
-group lack a natural ordering \citep[p.~6]{ansari2025chronos2}. Its outputs
+group lack a natural ordering \citep{ansari2025chronos2}. Its outputs
 are therefore equivariant to permutations of the channels: the model cannot
 distinguish channel 0 from channel 3. An equation target that names series by
 their channel index, such as $x_3(t-1)$, is then not learnable, because the
@@ -58,8 +58,7 @@ absolute channel index, $0,\ldots,5$, to every input token of the
 corresponding series, once, before the first encoder layer. This follows
 the original Transformer, which adds position information to the input
 embeddings at the bottom of the stack and reports nearly identical results
-for learned and fixed position embeddings \citep[Section~3.5 and Table~3,
-row~E]{vaswani2017attention}. Applying it to channel identity rather than
+for learned and fixed position embeddings \citep{vaswani2017attention}. Applying it to channel identity rather than
 token position is our adaptation. Two properties of the pinned architecture
 motivate the input placement. First, each sublayer adds its output to a
 residual stream, so the embedding added at the input remains present at the

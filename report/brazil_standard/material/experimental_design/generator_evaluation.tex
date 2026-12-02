@@ -17,8 +17,7 @@ mechanisms, using three latents per mechanism and orders up to 128. This is an
 \emph{oracle-latent} experiment: the latent series are supplied directly to
 the AR models. Order selection uses the smallest score on the same test set
 being summarized, so the results describe exploratory best-of-grid
-approximation capacity. The saved results and links to the executed records
-appear in Section~\ref{sec:ar-coverage-results}.
+approximation capacity.
 
 \paragraph{Four-Family Stability Comparison}
 The executed notebook
@@ -30,12 +29,9 @@ and diagnostic horizons $h\in\{96,192,384\}$. The original trees contain
 probabilities 0.55/0.45, and coefficient magnitudes in $[0.05,0.8]$ with
 random signs. Explicit time leaves are disabled in this comparison.
 
-The evaluator applies the explosion and tail diagnostics defined in
-Section~\ref{sec:generator-diagnostics}. It retains every attempt in the
+The evaluator applies the explosion and tail diagnostics. It retains every attempt in the
 denominators and reuses the prefixes of one trajectory for the different
-horizons. The family-specific construction, initialization, and innovation
-laws are described in Section~\ref{sec:generator-stability}; the
-Shao--Wu family in this completed comparison uses product-lag saturation.
+horizons. The Shao--Wu family in this completed comparison uses product-lag saturation.
 
 \paragraph{Timing and Repeated-Run Protocol}
 Timing includes sampling/certification, initialization, innovation generation,

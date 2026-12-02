@@ -1,11 +1,10 @@
 \subsubsection{Mechanism Construction}
 \label{sec:generator-expression-pipeline}
 
-\citet[Section~2.1]{dascoli2022deep} generate recurrent-sequence examples by
+\citet{dascoli2022deep} generate recurrent-sequence examples by
 sampling an expression tree, selecting initial conditions, and executing the
 recurrence. The implementation adopts this expression-first organization and
-retains separate representations of structure and numerical values, as
-defined in Section~\ref{sec:generator-vocabulary}. A user-provided equation
+retains separate representations of structure and numerical values. A user-provided equation
 and a sampled expression can therefore enter the same execution pipeline.
 
 \begin{figure}[H]
@@ -29,7 +28,7 @@ record is retained alongside the observations.}
 \end{figure}
 
 \paragraph{Random Tree Sampling}
-Within the selected vocabulary in Section~\ref{sec:generator-vocabulary},
+Within the selected vocabulary,
 the base sampler draws a binary-operator count, labels leaves as parameters
 or lagged series, and recursively constructs the tree. Its implementation
 is in \path{src/tsfmxai/generators/random_expression.py}.
@@ -42,7 +41,7 @@ are labelled addition or multiplication. Zero-operator trees consist of one
 leaf; required leaf types must fit the requested size.
 
 The current random base grammar therefore uses binary operations; the
-Shao--Wu transformation in Section~\ref{sec:implemented-shao-wu}
+Shao--Wu transformation
 adds unary \texttt{Tanh} nodes to the same AST
 representation. The wider unary--binary grammar in D'Ascoli et al.
 provides the precedent. Our operator probabilities, parameter ranges, forced
@@ -53,12 +52,11 @@ for a fixed seed.
 
 \paragraph{User-Provided Equations}
 A researcher can specify the expression structure and its bindings directly
-within the vocabulary in Section~\ref{sec:generator-vocabulary}. For example,
+within the vocabulary. For example,
 the skeleton $P_0x_0(t-L_0)+P_1$ becomes
 $0.7x_0(t-2)+0.01$ after binding its slots. Numerical parameters and lag
 assignments are retained with the AST so the resulting formula is executable
 and can be inspected independently of its generated observations.
-The selected family then applies its construction and admissibility rules
-as described in Section~\ref{sec:generator-stability}; the resulting,
+The selected family then applies its construction and admissibility rules; the resulting,
 possibly transformed equation is the mechanism used for execution and
 ground-truth extraction.
