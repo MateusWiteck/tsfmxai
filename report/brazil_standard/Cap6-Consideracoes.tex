@@ -2,82 +2,87 @@
 \section{Answers to the Research Questions}
 
 \textbf{RQ1. Does pretraining on synthetic series with explicit direct
-dependencies improve forecasting on real-world datasets?}
-In the experiments, Chronos-2 pretrained on the proposed prior achieved
-lower forecast error than the same architecture pretrained on LMC-Synth
-on ETTh1, ETTh2, and Weather, both at matched training exposure and at
-matched machine time. In the exploratory matched-exposure study, the
-low-noise prior without auxiliary supervision reduced MAE by 7--13\%
-relative to LMC-Synth across the five real datasets.
+ dependencies improve forecasting on real datasets?}
+OURS without auxiliary supervision yielded lower forecast error than the
+adapted LMC-Synth baseline on all five evaluated datasets. Study~A, with
+matched exposure, reduced relative MAE by 7--10\%; Study~B, with matched
+machine time, reduced it by 2.0--4.6\%. These findings support the evaluated
+synthetic-pretraining recipe, which combines explicit recurrences with
+KernelSynth trajectories. They concern the complete recipe, including
+trajectory diversity and data delivery. Improvement over LMC-Synth did not
+always imply improvement over seasonal forecasting: the Bahia scores
+remained above the seasonal baseline.
 
-The time-matched comparison also captures the cost of supplying training
-data. In the original ten-hour run, the proposed recipe supplied 5.30
-million windows versus 4.80 million for LMC-Synth, while the share of
-active time spent waiting for batches fell from 11.84\% to 0.64\%.
-The low-noise variant without the auxiliary head maintained a similarly
-low batch wait of 0.66\% and reduced forecasting error by 0.8--3.8\%
-relative to the original recipe without the head across the five datasets
-when evaluated with all channels. These results support the proposed
-recipe under the tested conditions. The comparison measures the combined
-effect of the dynamics, trajectory reuse, and data delivery.
+\textbf{RQ2. Does using the generating equations as auxiliary
+supervision help the model forecast better?}
+On the low-noise corpus with a 90\% Heaps share among self-only channels,
+OURS with balanced auxiliary supervision reduced MAE by 0.1--2.7\% relative
+to its control in Study~A. Under the ten-hour Study~B budget, its effect
+was mixed across datasets, and serial teacher-target computation left it
+with 11\% fewer updates. The forecasting benefit therefore depended on the
+training budget and the cost of supplying auxiliary targets.
 
-\textbf{RQ2. How accurately does auxiliary supervision recover the
-generating structure, and how does it affect forecasting?}
-On fresh samples from the low-noise generator, the auxiliary head
-retrieved the exact equation skeleton at rank one in 6.9\% of cases.
-At matched
-exposure on the low-noise corpus, adding the auxiliary head and channel
-index reduced MAE by 0.1--2.7\% on all five real datasets relative to the
-control without either component. This improvement across datasets was
-observed in the configuration that reduced innovation noise and increased
-the use of Heaps stabilization. Lower innovation noise makes the recurrence
-signal more prominent, and both generator settings changed together. Under the ten-hour budget, the low-noise
-auxiliary variant completed 11\% fewer updates than its control because
-teacher targets were computed serially during training. Its forecasts had
-lower error on Ibirapuera and Weather and higher error on Bahia. The
-matched-exposure comparison thus shows a small forecasting gain from the
-auxiliary configuration, alongside limited exact equation recovery.
+Forecasting improvements also coexisted with limited structural recovery:
+the low-noise Study~A model retrieved the exact generating skeleton in
+6.9\% of fresh synthetic cases. Auxiliary training can improve forecasts
+without reliably recovering an explicit mechanism from observations.
 
-\section{Library Contribution}
-The library combines KernelSynth channels with channels governed by
-explicit lagged equations. It records the equations, configurations, and
-seeds needed to reproduce the generated cases. Users can obtain controlled
-series and the direct inputs of their generating equations for explanation
-evaluation without constructing each reference by hand. In a
-demonstration with a frozen forecaster, plain gradients recovered more
-direct inputs than gradients multiplied by input values in all four
-scenarios and recovered about three of seven in the strongest case.
+\section{Contributions}
+The main contribution is a synthetic prior for training forecasting
+foundation models, with retained equations that also supply structural
+supervision. It combines sampled or user-specified recurrences, multivariate
+dependencies, and KernelSynth trajectories in one training-data pipeline.
+The frozen equation teacher supplies representation targets without
+requiring symbolic decoding in the auxiliary objective.
+
+The generator also supported online pretraining with a fresh trajectory
+for every window. In Study~B, OURS without auxiliary supervision reduced
+batch waiting by approximately $18\times$ relative to LMC-Synth and completed
+10--12\% more updates within the same budget. All three stabilization
+methods eliminated observed explosions in the stability study, avoiding
+the associated need to discard failed trajectories and generate replacements.
+Together, these results connect usable synthetic mechanisms with practical
+data delivery during training.
+
+A complementary contribution is the use of retained equations as references
+for evaluating post-hoc explanations. In the case study with a frozen public
+forecaster, plain gradients recovered more direct dependencies than gradients
+multiplied by input values in all four scenarios, although recovery remained
+limited. This demonstrates how the generator can distinguish explanation
+methods against known dependencies; agreement with those dependencies does
+not by itself establish faithfulness to the fitted forecaster.
 
 \section{Limitations}
-The forecasting comparisons use one seed per run, and paired uncertainty
-intervals are still pending. Separating the effect of explicit dependencies
-from trajectory reuse requires varying those factors independently. The
-equation-head evaluation on wider systems used an exploratory adjustment
-for channels beyond the six seen during training. The library demonstration
-uses one-step forecasts from one model on fixed linear equations.
+The forecasting results cover Chronos-2 trained on six-channel synthetic
+systems and evaluated at hourly resolution. They do not establish the
+same gains for other foundation-model architectures, sampling frequencies,
+or larger training systems. Auxiliary models have only six learned channel
+identities; additional channels enter without a learned identity embedding.
+Each configuration was trained once, so the consistency of the observed
+gains across repeated runs has not been measured.
+
+The equation head does not yet provide reliable explicit equations from
+observed series. Its exact-skeleton retrieval remained limited, and online
+auxiliary training incurred additional waiting for teacher targets. The
+comparisons assess the combined training configurations, rather than the
+separate benefit of each supervision target or generator change.
+
+The explanation case study uses one-step forecasts from a frozen public
+model on fixed linear equations. Its score measures recovery of direct
+inputs, excluding effects transmitted through intermediate variables.
+The observed ranking of explanation methods therefore applies to those
+scenarios, rather than to nonlinear mechanisms or longer forecast horizons.
 
 \section{Future Work}
-Repeat the forecasting comparisons across seeds and quantify uncertainty
-across forecast origins. Vary the mixture and trajectory reuse separately
-to measure their individual effects. Complete the curriculum comparisons
-and test equation supervision on systems with more channels. Extend the
-controlled explanation tests to trace effects through intermediate
-variables over multiple steps.
-
-The known equations also make it possible to trace indirect influences
-across variables and forecast horizons. Paired simulations that change a
-selected input or relationship while holding the sampled innovations fixed
-could provide reference responses for evaluating explanations and targets
-for training models to predict the effects of controlled interventions.
-Changing the governing equations at known times would allow us to measure
-how quickly a model adapts to a new regime and which parts of a long
-history remain useful after the change.
-
-The recorded dependencies could also guide training for adaptive patching.
-A model could process long histories in coarse blocks and learn to split
-selected blocks when finer resolution helps resolve a dependency relevant
-to the forecast. Smaller blocks increase the number of tokens to process,
-so selective refinement could reduce computation while preserving useful
-detail. Compare this approach with tuned fixed-size patches and measure
-both forecast error and end-to-end runtime, including the cost of selecting
-and splitting patches.
+Future work could investigate the following directions:
+\begin{itemize}
+\item \textbf{Architectural ablation:} isolate the contributions of channel identity embeddings, skeleton supervision, and noise supervision to forecasting performance and training cost under equivalent training conditions. Channel permutations could additionally assess sensitivity to channel ordering.
+\item \textbf{Generator ablation:} independently vary noise levels, the proportion of Heaps samples, and trajectory reuse to identify which generation settings contribute most to forecasting performance.
+\item \textbf{Training efficiency:} parallelize teacher-target computation and model optimization to reduce the computational overhead of auxiliary supervision.
+\item \textbf{Curriculum learning:} progressively increase the complexity of synthetic mechanisms to investigate whether structured task scheduling improves learning efficiency, following the staged training approach of TimePFN \citep{taga2025timepfn}.
+\item \textbf{Generalization across architectures and tasks:} extend structural evaluation to other foundation models, larger multivariate systems, nonlinear mechanisms, and longer forecasting horizons, particularly given the architecture-dependent benefits of synthetic augmentation reported by \citet{cazaux2026synthetic}.
+\item \textbf{Symbolic mechanism recovery:} train a decoder directly on predicted equation embeddings to assess whether the learned representations enable explicit reconstruction of the underlying equations.
+\item \textbf{Indirect dependency evaluation:} introduce controlled interventions in the generation process to establish ground-truth references for effects mediated by intermediate variables, extending evaluation beyond direct dependencies \citep{thumm2026dotime}.
+\item \textbf{Adaptation to changing dynamics:} introduce controlled changes in generating equations to evaluate model adaptation to previously unseen temporal regimes.
+\item \textbf{Adaptive patching:} use known temporal dependencies to investigate whether higher temporal resolution in relevant history segments improves forecasting or reduces computational cost.
+\end{itemize}

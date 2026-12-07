@@ -1,5 +1,34 @@
 \section{Conclusion and Future Work}
 \label{sec:conclusion}
+\subsection{Answers to the Research Questions}
+\paragraph{RQ1.} A hybrid generator can provide both kinds of structure.
+KernelSynth supplies the univariate patterns, and the equation-driven
+channels read chosen lags of their own past or of other channels. The
+stability treatments and initialization keep the recursively simulated
+trajectories usable, and the recorded configuration and seeds reproduce the
+training data. The corpora and the on-the-fly batches of every pretraining
+run in this work came from this generator.
+
+\paragraph{RQ2.} Yes, within the limits of the experiments. Every arm
+trained on the proposed prior forecast the five real datasets with lower
+error than the same architecture trained on LMC-Synth, under both matched
+exposure (Study~A) and matched machine time (Study~B). Without the auxiliary
+output, the best generator configuration lowered the error by 7--13\% in
+Study~A and by 4--8\% in Study~B. Under the time budget it also waited about
+18 times less for batches. These contrasts use one seed and no paired
+intervals, and the two Brazilian datasets were used during development.
+
+\paragraph{RQ3.} At matched exposure on the low-noise corpus, adding the equation
+head and channel index reduced MAE by 0.1--2.7\% on all five real datasets
+relative to the control trained on the same corpus. Exact equation-skeleton
+retrieval reached 6.9\% at rank one on fresh samples. As a reference, the
+retained equations showed that the explanations of
+Chronos-2 recover only part of the direct inputs: plain gradients performed
+best in all four scenarios but found about three of seven lags in the best
+case and less than half of a cross-channel parent.
+
+The following sections give the detailed findings.
+
 \subsection{Findings}
 The project delivered a multivariate prior for pretraining a forecasting
 foundation model. Its hybrid recipe combines univariate KernelSynth
@@ -20,7 +49,10 @@ comparison evaluates this complete configuration. The matched control on
 the same corpus without the auxiliary head and channel index reduced MAE by
 7--13\% relative to LMC-Synth, so most of the gain comes from the
 generator. On that corpus the head and channel index lowered the error by
-another 0.1--2.7\%, with one seed and no intervals.
+another 0.1--2.7\%, with one seed and no intervals. Under the ten-hour
+budget of Study~B, the low-noise generator without the head lowered the
+error of the original generator without the head on all five datasets, by
+0.8--3.8\% with all channels, while keeping the batch wait at 0.66\%.
 
 The two budgets show why the prior includes the data delivery recipe.
 Matching exposure isolates differences between the sets of training
@@ -36,8 +68,15 @@ of the generating equation structure.
 
 The equations also provide training targets for the auxiliary equation
 output and references for evaluating explanations. Under the time budget, the auxiliary output reduced the number of
-updates and its forecast error moved in different directions across
-datasets. These runs provide no consistent gain from equation supervision. In the separate explanation study,
+updates, because its teacher targets were computed serially in the
+training loop, and its forecast error moved in different directions across
+datasets. On the low-noise generator the head arm made 11\% fewer updates
+than its control and had lower error on Ibirapuera and Weather and higher
+error on Bahia. The small gain across all five datasets comes from the
+matched-exposure comparison on the low-noise corpus. This configuration
+reduced innovation noise, making the recurrence signal more prominent,
+and increased the use of Heaps stabilization. Both generator settings
+changed together. In the separate explanation study,
 plain gradients recovered more direct inputs than gradients multiplied
 by input values in all four scenarios, reaching about three out of seven
 in the strongest case

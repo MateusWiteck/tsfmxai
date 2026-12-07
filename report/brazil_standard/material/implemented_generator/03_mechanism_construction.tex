@@ -21,7 +21,7 @@ and a sampled expression can therefore enter the same execution pipeline.
 \draw[->] (family) -- (paths);
 \draw[->] (paths) -- (batch);
 \end{tikzpicture}
-\caption{Implemented generation stages. The selected family determines the
+\caption[Synthetic Generation Stages]{Implemented generation stages. The selected family determines the
 admissible expressions, initialization, and innovation law. The mechanism
 record is retained alongside the observations.}
 \label{fig:implemented-generator-pipeline}
@@ -30,8 +30,7 @@ record is retained alongside the observations.}
 \paragraph{Random Tree Sampling}
 Within the selected vocabulary,
 the base sampler draws a binary-operator count, labels leaves as parameters
-or lagged series, and recursively constructs the tree. Its implementation
-is in \path{src/tsfmxai/generators/random_expression.py}.
+or lagged series, and recursively constructs the tree.
 For a subtree containing $o$ binary operators, the
 probability of assigning $a$ operators to the left child is proportional to
 the number of left shapes times the number of right shapes. These counts
@@ -47,8 +46,7 @@ representation. The wider unary--binary grammar in D'Ascoli et al.
 provides the precedent. Our operator probabilities, parameter ranges, forced
 lag presence, and multivariate source indices define the project's sampling
 prior. Slot names are assigned in preorder, preserving the sampled left and
-right children. This keeps numerical bindings and serialization reproducible
-for a fixed seed.
+right children.
 
 \paragraph{User-Provided Equations}
 A researcher can specify the expression structure and its bindings directly

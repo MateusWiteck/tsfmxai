@@ -10,7 +10,7 @@ Datadog invest in this research to improve demand planning, simplify
 forecasting deployment, and support monitoring and capacity planning at
 scale.\footnote{See the company publications on
 \href{https://www.amazon.science/blog/introducing-chronos-2-from-univariate-to-universal-forecasting}{Chronos-2},
-\href{https://research.google/blog/a-decoder-only-foundation-model-for-time-series-forecasting/}{TimesFM},
+\href{https://research.google/blog/a-decoder-only-foundation-model-for-time-series-forecasting/}{TimesFM} \citep{das2024timesfm},
 and \href{https://investors.datadoghq.com/news-releases/news-release-details/datadog-ai-research-launches-new-open-weights-ai-foundation/}{Toto}.}
 
 \citet{faw2025incontext} demonstrate the value of adapting pretrained
@@ -62,7 +62,7 @@ The original Chronos introduced KernelSynth, a public univariate generator
 that composes covariance functions to sample series with patterns such as
 trends and seasonality \citep{ansari2024chronos}. In \emph{Mix, Don't Pick},
 KernelSynth achieved the lowest probabilistic forecast error (CRPS) among
-11 individual generators for both Moirai-Small and Chronos-T5-Mini. The
+11 individual generators for both Moirai-Small \citep{woo2024moirai} and Chronos-T5-Mini. The
 ranking changed with the error measure, and the mixture improved both
 reported scores for Chronos-T5-Mini \citep{nagpal2026mixdontpick}.
 This motivates using KernelSynth as a strong source of single-channel
@@ -93,7 +93,7 @@ In recursive simulation, however, each generated value becomes a future
 input. Repeated amplification can make a sampled equation unusable, so
 stability and initialization are part of designing the training distribution.
 
-The proposed prior combines diverse univariate patterns with lagged equations. KernelSynth
+The AST multiseries prior combines diverse univariate patterns with lagged equations. KernelSynth
 supplies single-channel patterns, and equation-driven channels read selected
 values from their own history or from other channels. A sampled equation
 can, for example, make the next power value depend on irradiance two steps
@@ -125,10 +125,10 @@ supervision help the model forecast better?}
 
 To answer these questions, we aim to build a stable, reproducible
 multivariate generator with configurable lagged dependencies. For RQ1, we
-train Chronos-2 from random weights on the proposed prior and on LMC-Synth,
+train Chronos-2 from random weights on the AST multiseries prior and on LMC-Synth,
 and compare their zero-shot forecasts on real datasets under matched
 training exposure and matched machine time. For RQ2, we compare runs with
-and without auxiliary equation supervision on the proposed prior and measure
+and without auxiliary equation supervision on the AST multiseries prior and measure
 both forecasting error and recovery of the generating equation structure.
 
 The library also uses the recorded equations to supply known reference
@@ -139,7 +139,7 @@ forecasting model.
 
 \section{Organization of the Thesis}
 Chapter~\ref{ch:background} presents the conceptual foundations and related
-work. Chapter~\ref{ch:methodology} describes the research process and
-Chapter~\ref{ch:requirements} specifies the training-prior requirements.
+work. Chapter~\ref{ch:methodology} describes the research process.
+% Chapter~\ref{ch:requirements} specifies the training-prior requirements.
 Chapter~\ref{ch:development} presents the implementation and its evaluation.
 Chapter~\ref{ch:conclusions} summarizes the contributions and remaining work.

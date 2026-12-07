@@ -20,7 +20,7 @@ coefficients, biases, regimes, and polynomial orders.
 >{\raggedright\arraybackslash}p{0.10\linewidth}
 >{\raggedright\arraybackslash}p{0.49\linewidth}
 >{\raggedright\arraybackslash}p{0.35\linewidth}@{}}
-\caption{Exact transcription of Table~III in
+\caption[DCITS Benchmark Mechanisms]{Exact transcription of Table~III in
 \citet{baric2026dcits}: benchmarking datasets used in the study.}
 \label{tab:dcits-datasets-exact}\\
 \toprule
@@ -239,11 +239,7 @@ by comparing the retained values or support with the generator. The official
 code additionally applies
 $|\mu_{k,j,\ell}|\geq 0.01$ when printing ``significant'' coefficients and
 labels retained entries as present or absent in the nonzero ground-truth
-support.\footnote{Official DCIts code:
-\url{https://github.com/hc-xai/dcits}; see \texttt{src/utils.py}, especially
-\texttt{collect\_multiple\_runs},
-\texttt{calculate\_multiple\_run\_statistics}, and
-\texttt{print\_significant\_alpha}.}
+support.
 One implementation detail matters for exact replication: paper Eq.~12 uses the
 sample standard deviation (denominator $R-1$), whereas the official code's
 multiple-run statistics routine calls NumPy's default \texttt{std}, which uses

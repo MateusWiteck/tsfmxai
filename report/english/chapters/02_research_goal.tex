@@ -105,37 +105,71 @@ us to ask whether learning about the generating structure also helps the
 forecast.
 
 
-\subsection{Objectives}
-The objective is to develop a reproducible multivariate synthetic prior
-and assess its usefulness for pretraining a forecasting foundation model.
-A second design question concerns the supply of fresh training examples.
-A finite bank supplies different windows from shared trajectories. Sampling
-a new system for each window avoids this reuse if the generator can deliver
-batches fast enough. We therefore measure both transfer and delivery cost.
-The project has three specific objectives.
-\begin{enumerate}
-\item Generate multivariate windows with configurable dependencies between
-      channels, numerically usable trajectories, and a recorded recipe for
-      reproducing the training data.
-\item Train Chronos-2 from random weights and compare the resulting
-      zero-shot forecasts on real series with those of the same architecture
-      trained on LMC-Synth. Random initialization makes each synthetic recipe
-      the entire training exposure. Starting from the public checkpoint
-      would measure adaptation after prior real and synthetic training
-      \citep[Sec.~4]{ansari2025chronos2}. Measure generation cost and record training
-      exposure so the comparison can be interpreted.
-\item Test two uses of the retained equations. Train an auxiliary output
-      to predict a representation of the generating equation, and test in
-      a separate experiment whether forecast explanations identify direct
-      dependencies.
-\end{enumerate}
+\subsection{Research Questions and Objectives}
+The two problems above meet in one generator, and the project asks whether
+that generator is useful for both. Its central question is:
 
 \begin{quote}
-\textbf{How can a multivariate synthetic prior combine diverse temporal
-patterns with known lagged dependencies, and how does a foundation model
-trained on that prior forecast previously unseen real series? How well do
-forecast explanations recover the direct dependencies in the retained equations?}
+\textbf{Can a synthetic generator whose equations are known supply a
+multivariate pretraining prior that transfers to real series, and also serve
+as a reference for evaluating forecast explanations?}
 \end{quote}
+
+The central question divides into three research questions, one for each
+stage of the work: building the prior, pretraining a model with it, and
+using the equations it retains.
+
+\paragraph{RQ1: building the prior.} LMC-Synth correlates channels through
+shared latent series, but it does not specify which channel reads another
+at which delay. The coverage experiment suggests that lagged equations can
+represent the patterns of existing generators, yet recursive simulation can
+amplify values until a sampled equation becomes unusable. \emph{How can a
+generator combine diverse univariate patterns with explicit lagged
+dependencies between channels and still produce numerically usable,
+reproducible trajectories?} It is answered by the hybrid generator
+(Section~\ref{sec:implemented-generator}), its stability treatments
+(Section~\ref{sec:generator-stability}) and its initialization
+(Section~\ref{sec:time-series-initialization}).
+
+\paragraph{RQ2: pretraining with the prior.} Under matched budgets, changing
+the generator changes downstream forecast error \citep{nagpal2026mixdontpick}.
+A generator that samples a new system for each window must also deliver
+batches fast enough, whereas a finite bank such as LMC-Synth's reuses
+trajectories. \emph{Does Chronos-2 trained from random weights on the
+proposed prior forecast unseen real series better than the same
+architecture trained on LMC-Synth, both when training exposure is matched
+and when machine time is matched?} Random initialization makes each
+recipe the entire training exposure; starting from the public checkpoint
+would instead measure adaptation after its real and synthetic training
+\citep{ansari2025chronos2}. Two studies, one per budget, answer this
+question (Sections~\ref{sec:foundation-prior-design}
+and~\ref{sec:foundation-prior-results}).
+
+\paragraph{RQ3: using the retained equations.} Every equation-driven channel
+keeps the equation that produced it, which real data cannot provide.
+\emph{Does that structure add value, either as an auxiliary training target
+that improves forecasts, or as a reference that shows whether forecast
+explanations find the direct inputs of a target?} The first use is tested
+with an auxiliary output in the same pretraining studies
+(Section~\ref{sec:foundation-prior-results}), and the second in a separate
+experiment with the frozen public Chronos-2
+(Section~\ref{sec:generator-post-hoc-explainability}).
+
+Each research question has one specific objective:
+\begin{enumerate}
+\item \textbf{RQ1.} Generate multivariate windows with configurable
+      dependencies between channels, numerically usable trajectories, and a
+      recorded recipe for reproducing the training data.
+\item \textbf{RQ2.} Train Chronos-2 from random weights on the proposed prior
+      and on LMC-Synth, compare their zero-shot forecasts on real series, and
+      measure generation cost and training exposure so the comparison can be
+      interpreted.
+\item \textbf{RQ3.} Train an auxiliary output to predict a representation of
+      the generating equation, and test in a separate experiment whether
+      forecast explanations identify the direct dependencies of the retained
+      equations.
+\end{enumerate}
+Section~\ref{sec:conclusion} answers the three questions in turn.
 
 \subsection{Requirements for the Synthetic Prior}\label{sec:benchmark-requirements}
 The training prior must meet four requirements.

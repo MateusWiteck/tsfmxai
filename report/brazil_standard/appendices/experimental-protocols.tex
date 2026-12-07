@@ -1,2 +1,402 @@
 \chapter{Experimental Protocols}\label{app:protocols}
 \input{material/09_experimental_design}
+
+\section{Parameters of the Mechanism Examples}\label{app:mechanism-examples}
+\subparagraph{Notation and innovation laws.}
+The tables use $z_\ell=x_{t-\ell}$ and
+$T_\ell=\tanh(z_\ell)$. A squared lag is displayed as $z_1^2$; its AST contains
+two lag leaves joined by multiplication. The index $t$ is the current generated
+step, so the first update after history ending at time zero uses $t=1$.
+Every recurrence explicitly includes a fresh additive innovation, identified
+by its superscript: O denotes the original AST, J the Jacobian method,
+F factor saturation, and H Heaps. This term is
+the generator's random innovation; forecast errors are measured later by
+comparing predictions with generated observations.
+
+Here the configured standard deviation is $\sigma_\varepsilon=0.05$.
+The O, F, and H policies use i.i.d. Gaussian innovations with distribution
+$\mathcal N(0,0.05^2)$. The J policy uses i.i.d. uniform innovations on
+$[-\sqrt{3}(0.05),\sqrt{3}(0.05)]$ to respect its finite noise bound while
+matching that standard deviation. These method labels identify policies;
+actual noise sequences may be shared or independently drawn according to the
+comparison protocol. Matching standard deviations leaves the noise laws distinct; the initial
+history and coupling of innovations further determine the comparison. The constructors scale only the deterministic
+expression; the innovation is added afterwards at every step.
+
+\subparagraph{Construction settings used in the tables.}
+The Jacobian calculation uses $r_D=1$, $q_w=1.25$, target gain 0.9, and safety
+multiplier 0.95. It scales the complete AST to meet both the sensitivity and
+domain-containment checks.
+The Shao--Wu construction uses target gain 0.8 and safety multiplier 0.95.
+Factor saturation replaces lag leaves inside nonlinear products by their
+hyperbolic tangents, then checks global sensitivity using the condition of
+\citet{shao2007spectral}. It preserves standalone linear terms
+before applying its root multiplier. Even a candidate already within a
+target bound receives the implementation's 0.95 safety multiplier.
+
+\subparagraph{How the Heaps column is matched to a linear example.}
+Heaps constructs a linear VAR from free parameter matrices and an innovation
+covariance \citep{heaps2023stationarity}.
+For this illustration, each scalar coefficient in the original linear formula
+is supplied as the corresponding one-by-one free matrix $\mathbf U_\ell$;
+missing lags receive zero. This is an explicit comparison convention, with
+the same numerical entries interpreted in different parameter spaces.
+The constructor then reconstructs the final AR coefficients jointly. We choose
+its stationary mean to preserve the original intercept: after reconstruction,
+divide that intercept by one minus the sum of the final AR coefficients.
+With one lag, free entry 2 consequently produces coefficient
+$2/\sqrt{5}\approx0.894427$. In R4, the free entries at lags 1 and 3 also
+produce a coefficient at lag 2. Nonlinear rows indicate the linear scope of
+this constructor. The equations below describe the transition rule
+separately from stationary-history sampling.
+
+\subparagraph{Construction settings and interpretation.}
+The examples use one series and no automatic lag-coefficient gates.
+Selected parameter magnitudes are fixed at 0.5 or 2 to keep the arithmetic
+readable. All 18 AST transformations and five matched Heaps constructions
+were verified numerically. Coefficients shown with $\approx$ are rounded
+to six decimals; calculations retain full precision. These examples compare
+construction rules; trajectory behaviour is evaluated separately.
+
+\section{Equation Teacher Capacity and Evaluation}\label{app:equation-teacher}
+\subsection{Encoding Capacity}
+The Transformer encoder that maps an AST to its canonical form reads the tree
+as a prefix sequence in which every node (a binary operator, a coefficient, a
+lag leaf, or a $\tanh$) is one token, and each position in the sequence has its
+own learned position embedding. The hyperparameter \texttt{max\_nodes} is the
+size of that table: it is the \emph{largest number of nodes an input tree may
+have}, and a longer tree cannot be encoded. A sampled tree with $K$ binary
+operations has $2K+1$ nodes. Shao--Wu wraps each of its at most $K+1$ lag leaves
+that enter a product in a $\tanh$ and multiplies the equation by its gain scale,
+which adds two nodes, so a Shao--Wu equation has at most $3K+4$ nodes. Jacobian
+multiplies a tree by its contraction scale, giving at most $2K+3$ nodes. A Heaps
+autoregression with $p$ lags has $4p+1$ nodes. With $K=6$ operations and
+$p\le16$ lags, the largest equations have 22, 15, and 65 nodes respectively, hence
+\texttt{max\_nodes}${}=65$. The codec has
+$2SL+5$ symbols for $L$ lags and $S$ source series (197 for $L=16$, $S=6$).
+
+\subsection{Training Corpus and Held-Out Evaluation}
+The teacher is trained on a mixed corpus of $3\times10^7$ equations. Half are equations
+that the forecasting generator executes: each sampled six-channel system
+contributes all six of its channels,
+each encoded with its treatment (Shao--Wu, Jacobian or Heaps), so equations
+reference the six channels by absolute index, as the equation head requires.
+The generator settings match the forecasting arm: one to six operators, lags
+1--16, degree at most four, sampled parameter magnitudes between 0.05 and 1,
+random topology with at most two external sources, and the dependency-driven
+treatment rule. These rows supply the node positions up to
+\texttt{max\_nodes} and the parameter values that the treatments produce, such
+as small gain and contraction scales and Heaps coefficients outside the
+sampled range. The other half are trees from the combinatorial sampler with
+the same codec, $\tanh$ protection with probability 0.5, and an operator
+count drawn uniformly from one to six; drawing trees uniformly over all
+structures would give six operators to 99.8\% of them. Data generation stops
+with an error if an equation exceeds \texttt{max\_nodes} or its canonical
+target exceeds the decoding length. The corpus is split by canonical skeleton
+into training, validation and test partitions (70/10/20), and validation and
+test keep one row per skeleton. The epoch is selected on validation rows drawn
+uniformly over the whole mixed validation split. Two variants are trained, as
+in the earlier release: skeleton-only and joint, which also predicts one
+coefficient per term. The equation head uses the skeleton-only encoder and
+fails, rather than dropping the target, on an equation longer than the
+teacher accepts. The test split measures recovery of skeletons not seen in
+training; it does not establish coverage of every skeleton the generator can
+produce, since the training sample is finite.
+
+The earlier six-series release, trained on $3\times10^7$ trees from the
+combinatorial sampler with $\tanh$ protection, quantifies what coefficient
+prediction adds. On its 5,998,787 held-out test skeletons, the skeleton-only
+variant recovered the exact canonical skeleton for 97.9\% of equations (term
+F1 0.994). The joint variant, which also predicts one coefficient per term,
+recovered the skeleton for 97.3\%, but the skeleton together with every
+coefficient within 0.01 (absolute or relative, whichever is larger) for only 7.6\%;
+its mean absolute coefficient error on matched terms was 0.024. The equation head
+therefore uses skeleton-only targets; the mixed-corpus evaluation provides the corresponding comparison on the
+generator's equations.
+
+Table~\ref{tab:six-series-teacher} reports both variants of the teacher
+trained on the mixed corpus, on the skeleton-disjoint test split, by source:
+the three treatments of the forecasting generator and the combinatorial trees
+with and without $\tanh$ protection.
+
+\begin{table}[htbp]\centering\small
+\caption[Equation Teacher: Held-Out Recovery]{Six-series teacher on the skeleton-disjoint test split of the
+mixed corpus, by source. Skeleton-only variant: exact canonical-skeleton
+recovery and term F1. Joint variant: exact skeleton, and exact skeleton with
+every coefficient within an absolute or relative tolerance of 0.01
+(whichever is larger).}
+\label{tab:six-series-teacher}
+\begin{tabular}{lrrrrr}\toprule
+ & & \multicolumn{2}{c}{Skeleton-only} & \multicolumn{2}{c}{Joint} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Source & Test equations & Exact (\%) & Term F1 & Exact (\%) & With coef. (\%) \\\midrule
+Shao--Wu & 1,999,372 & 94.74 & 0.9860 & 93.46 & 7.87 \\
+Jacobian & 496,473 & 92.02 & 0.9830 & 90.49 & 5.53 \\
+Heaps & 60 & 100.00 & 1.0000 & 95.00 & 3.33 \\
+Trees, raw & 1,120,797 & 98.38 & 0.9936 & 98.03 & 0.02 \\
+Trees, $\tanh$ & 1,121,823 & 98.66 & 0.9945 & 98.42 & 0.01 \\
+All & 4,738,525 & 96.24 & 0.9889 & 95.40 & 3.91 \\\bottomrule
+\end{tabular}
+\end{table}
+
+On the mixed test corpus, skeleton-only recovery was 96.24\%, compared
+with 95.40\% for the joint variant; joint recovery of the skeleton and
+coefficients was 3.91\%. The Heaps row contains only 60 test equations,
+so its 100\% skeleton-only score describes a much smaller set than the
+other rows. These metrics evaluate the teacher given an equation, rather
+than recovery by the forecasting head from an observed trajectory.
+
+\section{Worked Jacobian Scaling Calculation}\label{app:jacobian-calculation}
+\paragraph{Numerical Example}
+For Eq.~\eqref{eq:jacobian-explanatory-recurrence} on $[-1,1]^2$, the
+unscaled output magnitude is bounded by 0.3 and the derivative magnitudes
+by $(0.3,0.1)$. The comparison uses $q_w=1.25$, target gain 0.9, and
+uniform innovations with
+$b_\varepsilon=\sqrt{3}\,0.05\approx0.0866$, giving the same standard
+deviation as the Gaussian innovations in the other families. Both conditions
+already hold, but the constructor also applies its safety multiplier 0.95.
+The executed drift is $0.19s_0+0.095s_0s_1$, with checks
+\begin{equation}
+\begin{gathered}
+ \gamma=\max\{0.285+1.25(0.095),\,0.8\}=0.8,
+ \\
+ 0.285+\sqrt{3}(0.05)\approx0.3716<1.
+\end{gathered}
+ \label{eq:jacobian-worked-checks}
+\end{equation}
+The memory-shift row determines the contraction gain. The second inequality
+ensures containment in $[-1,1]$.
+
+After scaling, the implementation verifies and records the domain, noise
+bound, derivative bounds, and final gain using floating-point arithmetic and
+a safety margin.
+
+\section{Supplementary Forecasting and Auxiliary Diagnostics}\label{app:supplementary-forecast-results}
+The tables provide stage-end synthetic measurements, dataset-level errors,
+and auxiliary diagnostics. Synthetic losses belong to each generator's own
+distribution and do not rank transfer quality across generators.
+
+\begin{table}[H]
+\centering\small
+\caption[LMC Synthetic Validation]{Last recorded synthetic validation for the new LMC runs. Loss is
+the Chronos-2 objective; MSE and MAE use the synthetic target scale. The
+global update identifies the evaluated weights.}
+\label{tab:lmc-new-synthetic-validation}
+\begin{tabular}{llrrrr}\toprule
+Study & Stage & Global update & Loss & MSE & MAE \\\midrule
+A & Independent & 346,996 & 6.9405 & 4.0176 & 0.7078 \\
+A & Correlated & 445,000 & 7.2990 & 3.5314 & 0.6239 \\
+B & Independent & 241,898 & 6.3194 & 4.2290 & 0.6876 \\
+B & Correlated & 297,500 & 7.2337 & 3.4763 & 0.6215 \\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{3pt}
+\caption[Ibirapuera and Bahia: Relative MAE]{Relative MAE on Ibirapuera and Bahia in 2019. Each cell is the geometric mean of channel MAE divided by the corresponding 24-hour seasonal-baseline MAE; below one is better than seasonal forecasting. Study A matches exposure; Study B matches machine time. Persistence, seasonal forecasting, and the separately fitted dataset-specific DLinear models are shared references, repeated in both column groups. Other rows are zero-shot synthetic-pretraining arms.}
+\label{tab:air-mae}
+\label{tab:energy-mae}
+\begin{tabular}{lrr|rr}\toprule
+ & \multicolumn{2}{c|}{Study A: matched exposure} & \multicolumn{2}{c}{Study B: matched time} \\
+Model & Ibirapuera & Bahia & Ibirapuera & Bahia \\\midrule
+Persistence & 1.2558 & 1.8712 & 1.2558 & 1.8712 \\
+Seasonal 24h & 1.0000 & 1.0000 & 1.0000 & 1.0000 \\
+DLinear (supervised) & 0.8279 & 1.0018 & 0.8279 & 1.0018 \\
+\midrule
+LMC-Synth & 1.0175 & 1.2390 & 0.9584 & 1.1800 \\
+OURS & 0.9265 & 1.1417 & 0.9364 & 1.1529 \\
+OURS + aux. supervision & 0.9184 & 1.1321 & 0.9497 & 1.1344 \\
+OURS + aux. supervision, balanced & 0.9111 & 1.1293 & 0.9338 & 1.1156 \\
+OURS, low noise + aux. supervision & 0.8645 & 1.1278 & 0.8744 & 1.1487 \\
+OURS, low noise, no aux. supervision & 0.8882 & 1.1510 & 0.9025 & 1.1315 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{3pt}
+\caption[Ibirapuera and Bahia: WAPE]{WAPE on Ibirapuera and Bahia in 2019: geometric mean of channel-level WAPE percentages. This is a summary across channels, not a pooled WAPE across variables with different physical units. Study A matches exposure; Study B matches machine time. Persistence, seasonal forecasting, and the separately fitted dataset-specific DLinear models are shared references, repeated in both column groups. Other rows are zero-shot synthetic-pretraining arms.}
+\label{tab:air-wape}
+\label{tab:energy-wape}
+\begin{tabular}{lrr|rr}\toprule
+ & \multicolumn{2}{c|}{Study A: matched exposure} & \multicolumn{2}{c}{Study B: matched time} \\
+Model & Ibirapuera & Bahia & Ibirapuera & Bahia \\\midrule
+Persistence & 91.13 & 23.24 & 91.13 & 23.24 \\
+Seasonal 24h & 72.57 & 12.42 & 72.57 & 12.42 \\
+DLinear (supervised) & 60.08 & 12.44 & 60.08 & 12.44 \\
+\midrule
+LMC-Synth & 73.83 & 15.39 & 69.55 & 14.65 \\
+OURS & 67.24 & 14.18 & 67.95 & 14.32 \\
+OURS + aux. supervision & 66.64 & 14.06 & 68.92 & 14.09 \\
+OURS + aux. supervision, balanced & 66.12 & 14.02 & 67.76 & 13.86 \\
+OURS, low noise + aux. supervision & 62.73 & 14.01 & 63.45 & 14.27 \\
+OURS, low noise, no aux. supervision & 64.45 & 14.29 & 65.49 & 14.05 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption[Auxiliary-Supervision Diagnostics]{Synthetic diagnostics of auxiliary supervision. Losses are the
+validation skeleton-embedding and innovation log-scale terms; the relative
+error is $|\hat\sigma/\sigma-1|$; coverage is the share of AST channels with
+a teacher target.}
+\label{tab:equation-head-diagnostics}
+\begin{tabular}{lrrrr}\toprule
+Run & Skeleton loss & Innovation loss & $|\hat\sigma/\sigma-1|$ & Target coverage \\\midrule
+A: OURS + aux. supervision & 0.0087 & 0.0228 & 0.137 & 100\% \\
+B: OURS + aux. supervision & 0.0088 & 0.0278 & 0.152 & 100\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption[Channel-Order Sensitivity]{Sensitivity of forecasts with auxiliary supervision to the order in which real
+channels are supplied: relative MAE under the supplied order and the range
+over the evaluated permutations.}
+\label{tab:channel-permutation-sensitivity}
+\begin{tabular}{lcccc}\toprule
+ & \multicolumn{2}{c}{Ibirapuera} & \multicolumn{2}{c}{Bahia} \\
+Run & Supplied order & Range & Supplied order & Range \\\midrule
+A: OURS + aux. supervision & 0.9184 & 0.9181--0.9188 & 1.1321 & 1.1321--1.1330 \\
+B: OURS + aux. supervision & 0.9497 & 0.9491--0.9503 & 1.1344 & 1.1337--1.1348 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\input{appendices/stability-constructions}
+
+\section{Embedding and Decoder Diagnostics}\label{app:embedding-diagnostics}
+\paragraph{Head embeddings on real data and decoder adaptation.} Three
+head checkpoints were also inspected on the real windows: the Study~A head
+with weight one, the Study~A balanced head, and the Study~B balanced head on
+the Heaps~90\%, $\sigma\div20$ generator. For each channel, the predicted
+root embeddings of all windows were normalized; a channel is called compact
+when BIC selects one Gaussian component after a five-dimensional PCA and the
+mean cosine to the channel centroid is at least 0.95. The number of compact
+channels falls from 21 to 11 to 1 of 46 (44 real channels and two synthetic
+controls), and the mean cosine to the centroid over the real channels falls
+from 0.970 to 0.939 to 0.910: the weight-one head predicts nearly the same
+vector for every window of a series, and the later heads vary more across
+windows. Variation can reflect level, seasonality or noise as well as a
+change of mechanism, so it does not establish identification. On synthetic
+$X_t=0.7X_{t-1}+\epsilon_t$ and $X_t=0.4X_{t-1}-0.3X_{t-4}+\epsilon_t$,
+choosing the nearer of the two teacher roots is correct in 0\%, 14\% and
+23\% of the AR(1) windows and in 100\%, 100\% and 92\% of the AR(1,4)
+windows. The teacher itself places the two roots at cosine 0.913, and the
+mean cosine of the predicted roots with the correct one stays between 0.43
+and 0.61. Decoding the predicted roots with the released skeleton decoder,
+whose memory is replaced by the single root vector, cannot validate any
+head: with the true teacher root as its only memory, the decoder already
+fails on both controls, which it recovers exactly with the full per-node
+memory. With predicted roots, 91--97\% of the real windows decode to the
+empty skeleton at the raw scale. Interpreting predicted roots as equations
+would require a decoder trained on the root alone or retrieval from an
+equation bank.
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{../english/figures/generated/head_losses_cross_evaluation.pdf}
+\caption[Study A: Cross-Corpus Validation]{Final Study~A head checkpoints evaluated on both validation corpora:
+the original generator (shared by the weight-1 and balanced runs) and the
+Heaps~90\%, $\sigma\div20$ generator.}
+\label{fig:head-losses-cross}
+\end{figure}
+
+\section{Supplementary Stability Diagnostics}\label{app:stability-diagnostics}
+These CPU timings come from the recorded Python~3.11.9/NumPy~1.26.4 Windows
+environment. Other notebook runs may have shared the machine during this execution;
+the timing spread therefore reflects workload as well as generator cost.
+The standard deviations and ranges describe these five runs, not
+hardware-independent performance intervals. Initialization
+is timed before executing the trajectory; an explosion cannot trigger
+resampling or increase this stage's duration. The original and Jacobian
+families traverse each AST to find its maximum required lag. Shao--Wu retains
+that order in its verification record and draws a uniform history directly;
+Heaps draws its joint Gaussian history using a precomputed covariance factor.
+The Jacobian trees contain additional coefficient gates, contributing
+to their larger initialization cost. Heaps is also executed through the
+common AST evaluator, prioritizing a shared execution path over a specialized
+matrix solver. Shao--Wu's largest recorded total lag gain is 0.76, below one;
+the largest Heaps relative Lyapunov residual is
+$1.595159\times10^{-15}$.
+
+
+
+
+\begin{table}[H]
+\caption[Generator Runtime and Throughput]{Serial wall-clock performance over five complete runs with one BLAS thread. Entries are mean $\pm$ sample standard deviation;
+brackets show the observed minimum--maximum total time. Complete paths/s
+counts trajectories reaching step 384 successfully; output values/s counts
+evaluated post-initialization values, including failed attempts. Both rates
+divide by total time, including initialization and the extended diagnostics.
+The notebook records every run and the observed ranges of every metric.}
+\label{tab:generator-speed}
+
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& Sampling + & Initialization & Diagnostics & Total \\
+Generator & certificate (s) & (s) & (s) & (s) \\
+\midrule
+Original AST & $1.63\pm0.03$ & $0.48\pm0.03$ & $3.78\pm0.39$ & $26.99\pm2.26$ \\
+Jacobian & $3.29\pm0.04$ & $0.64\pm0.02$ & $7.24\pm0.17$ & $52.76\pm0.88$ \\
+Shao--Wu & $4.00\pm0.19$ & $0.28\pm0.01$ & $6.30\pm0.09$ & $49.87\pm0.71$ \\
+Heaps VAR & $15.23\pm0.64$ & $0.43\pm0.02$ & $6.09\pm0.12$ & $74.30\pm1.32$ \\
+\bottomrule
+\end{tabular}
+\par\medskip
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Generator & Observed total range (s) & Complete paths/s & Output values/s \\
+\midrule
+Original AST & $[25.71,31.01]$ & $88.92\pm6.72$ & $40{,}627\pm3{,}072$ \\
+Jacobian & $[51.84,54.08]$ & $94.80\pm1.57$ & $36{,}403\pm602$ \\
+Shao--Wu & $[48.89,50.71]$ & $100.27\pm1.43$ & $38{,}504\pm551$ \\
+Heaps VAR & $[72.50,75.93]$ & $67.31\pm1.20$ & $25{,}849\pm461$ \\
+\bottomrule
+\end{tabular}
+
+\end{table}
+
+\begin{table}[H]
+\caption[Trajectory Tail Diagnostics]{Tail diagnostics at $h=384$, as percentages of all 5,000 attempts.
+Flatness uses tolerance 0.15 with 24-step windows and 48-step persistence;
+flattening and amplitude decline require at least a 50\% reduction from the
+initial window.
+Labels may overlap.}
+\label{tab:generator-tail-outcomes}
+
+\centering\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+& Persistent & Quiet & Observed & Nonzero & Amplitude \\
+Generator & flatness & endpoints & flattening & plateau & decline \\
+\midrule
+Original AST & 15.78 & 3.24 & 9.66 & 5.18 & 5.06 \\
+Jacobian & 99.82 & 73.58 & 17.26 & 27.32 & 2.98 \\
+Shao--Wu & 58.50 & 10.24 & 38.30 & 30.72 & 7.22 \\
+Heaps VAR & 29.36 & 22.98 & 0.22 & 0.02 & 0.30 \\
+\bottomrule
+\end{tabular}
+
+\end{table}
+
+\input{appendices/stability-methods}
+
+\input{appendices/mechanism-construction}
+\input{appendices/lag-initialization}
+\section{Auxiliary Loss Settings}\label{app:auxiliary-settings}
+The original auxiliary runs use $\lambda_s=\lambda_\sigma=1$. The balanced
+variants retain $\lambda_\sigma=1$ and schedule $\lambda_s$ from 345.6 to
+34.56: the initial weight is held through 15\% of training, decays by a
+cosine schedule until 50\%, then remains fixed. Progress is measured in
+updates in Study~A and active time in Study~B. These variants were defined
+after earlier diagnostics and are exploratory. At inference, the auxiliary
+heads and teacher are unused. Normalization conventions and the detailed
+head protocol are given in Appendix~\ref{app:protocols}.
+
+\input{appendices/detailed-evaluation}

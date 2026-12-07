@@ -1,73 +1,83 @@
-\subsection{Explanation Ground-Truth Generation}
+\subsection{Structural References and Auxiliary Supervision}
 \label{sec:ground-truth-generation}
 
-The retained equation serves two roles in the implemented experiments.
-For the synthetic explanation benchmark, its source-channel and lag
-occurrences define a set of direct dependencies. For auxiliary supervision,
-an encoder maps the equation structure to a numerical target associated
-with the corresponding channel. The training and evaluation protocols
-specify which of these objects is used in each comparison. The structural reference feeds the post-hoc evaluation, and the encoded
-expression feeds the auxiliary-supervision comparison.
+For each generated channel, we identify the variables and lags used by its
+equation. These direct inputs form the reference against which forecast
+explanations are evaluated. For auxiliary supervision, a frozen
+encoder instead maps the equation skeleton to a numerical target for the
+corresponding channel. The structural support and encoded skeleton serve
+distinct evaluation and training objectives.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth,height=0.75\textheight,keepaspectratio]{../diagrams/pdf/chronos2_modification.pdf}
-\caption{Chronos-2 with auxiliary equation supervision. Channel embeddings enter before attention, and the shared encoder feeds both heads.}
+\caption[Chronos-2 with Auxiliary Supervision]{Chronos-2 with auxiliary supervision. Channel embeddings enter before attention. The equation head and noise head share the encoder representation and are grouped into one auxiliary block for simplicity.}
 \label{fig:chronos2-modification}
 \end{figure}
 
 
-The implemented post-hoc case study uses the one-step structural support of
-the fixed generator equations as its reference.
-The broader contracts for horizon-dependent, local, and coalition-based
-references remain to be completed.
-%
-% PURPOSE OF THIS CHAPTER
-% Define every explanation reference produced from the known generator, its
-% mathematical object, its indices, and the class of explanation that may be
-% compared with it.  Keep process explanations distinct from explanations of a
-% fitted forecasting model.
-%
-% \subsection{Ground-truth contract and shared indices}
-% - Define instance n, target k, horizon h, source series j, and lag ell once.
-% - Specify shapes, dtypes, missing/not-applicable values, and metadata.
-% - State whether a reference describes one-step structure, an h-step unrolled
-%   mechanism, a local realized effect, or an attribution under a baseline/game.
-%
-% \subsection{Structural source-lag ground truth}
-% - Explain extraction of the binary source-lag mask directly from the AST.
-% - Explain how recursively generated intermediate forecasts propagate dependencies
-%   to each horizon instead of copying the one-step mask to every horizon.
-% - Include small hand-derived one-step and multi-step examples.
-%
-% \subsection{Signed coefficients and realized local terms}
-% - Define when an AST admits an identifiable coefficient reference.
-% - Separate the signed parameter from the realized coefficient-times-input term.
-% - Mark these references not applicable for operators without the required
-%   coefficient interpretation.
-%
-% \subsection{Gradient-based references}
-% - Define the derivative of the h-step generator output with respect to every
-%   input variable-lag coordinate.
-% - Explain that recursive differentiation automatically includes paths through
-%   earlier forecast steps.
-% - Separate raw gradient (local sensitivity) from baseline-relative
-%   gradient-times-input (a contribution heuristic).
-% - Document differentiability restrictions and finite-difference validation.
-%
-% \subsection{Generator-level Shapley references}
-% - Define players, coalitions, the generator as the value-producing function,
-%   the background distribution, and the rule used when a feature is absent.
-% - Explain exact enumeration for small games and permutation estimation for
-%   larger games.
-% - Describe dependency-aware resampling and grouped/Owen-value extensions only
-%   if they are implemented in the final benchmark.
-% - Retain signed local attributions per forecast horizon before any absolute or
-%   global aggregation.
-%
-% \subsection{Validation of reference explanations}
-% - List hand-derived formulas, efficiency/additivity checks when applicable,
-%   autodiff versus finite differences, and exact versus sampled Shapley checks.
-% - Explain how seeds and estimator uncertainty are recorded.
-% - End with a compatibility table mapping each ground-truth family to valid
-%   comparison metrics and model/explainer outputs.
+We supervise a fixed-dimensional equation embedding rather than generate
+the symbolic expression token by token. Sequential decoding requires a
+number of steps that varies with expression length; embedding prediction
+avoids this variable-length decoding in the auxiliary objective. Recovering
+an explicit equation from the predicted representation remains a separate
+task.
+
+The auxiliary target is a frozen teacher's embedding of the executed equation
+skeleton, which retains the operators, source channels, and lags without
+the numerical coefficients. We evaluated two teacher variants: skeleton-only
+and joint skeleton-and-coefficient prediction. On unseen test skeletons,
+exact structural recovery reached 96.24\% and 95.40\%, respectively, but
+joint recovery of the skeleton and all coefficients within the specified
+tolerance reached only 3.91\%. We therefore use the skeleton-only teacher.
+The equation head learns to predict its representation from an observed
+trajectory, while a separate noise head predicts the innovation scale from
+the same encoder representation. The teacher comparison and coefficient
+tolerance are detailed in Appendix~\ref{app:equation-teacher}.
+
+Chronos-2 retains its 16-step patches. In the auxiliary arms shown in
+Figure~\ref{fig:chronos2-modification}, we add a learned
+channel identity embedding to each patch token before the encoder and train
+the shared representation with equation-skeleton and innovation-scale
+targets. The no-head controls use the unmodified backbone and forecasting
+loss alone.
+
+\paragraph{Training Objective}
+Let $\mathbf u_i$ be the head output for channel $i$, $\mathbf v_i$ its
+teacher target, and $d$ their embedding dimension. Unit-normalized vectors
+are denoted by bars. Let $\mathcal A$ contain the channels with applicable
+equation targets. Their skeleton loss is
+\begin{equation}
+ \mathcal L_{\mathrm{skel}}=
+ \frac{1}{|\mathcal A|d}\sum_{i\in\mathcal A}
+       \|\overline{\mathbf u}_i-\overline{\mathbf v}_i\|_2^2,
+ \qquad
+ \mathcal L=\mathcal L_{\mathrm{forecast}}
+       +\lambda_s\mathcal L_{\mathrm{skel}}
+       +\lambda_\sigma\mathcal L_{\mathrm{noise}}.
+ \label{eq:auxiliary-training-objective}
+\end{equation}
+Here $\mathcal L_{\mathrm{forecast}}$ is the native Chronos-2 quantile loss.
+The noise head predicts the log innovation standard deviation relative to
+the observed context scale. Its loss is the mean Smooth-L1 discrepancy to
+that log-scale target over channels with an applicable noise label; this
+penalty is quadratic near zero and linear for larger residuals. KernelSynth
+channels contribute to forecasting but not to these auxiliary losses.
+An empty applicability set contributes zero auxiliary loss.
+
+The original and balanced variants differ in the weight assigned to the
+structural loss. At inference, the auxiliary heads and teacher are unused.
+The loss-weight schedules and normalization conventions are detailed in
+Appendix~\ref{app:auxiliary-settings}.
+
+We evaluate synthetic pretraining through two complementary studies using
+the same Chronos-2 backbone trained from random initialization. Study~A
+matches the number of training examples and optimizer updates, comparing
+the training data under equal exposure, adapting the controlled-corpus
+comparison of \citet{nagpal2026mixdontpick}. Study~B matches a ten-hour machine
+budget, including data delivery and auxiliary-target computation, comparing
+the complete pipelines under equal time, following the budget-aware
+evaluation principle of \citet{kaddour2023notrainnogain}. Both studies assess zero-shot
+forecasting on five real datasets, with no fitting to those data. We also
+evaluate structural recovery by the equation head and, in a separate case
+study, compare post-hoc explanations with known generating dependencies.

@@ -8,7 +8,7 @@ The AST families evaluate a retained deterministic expression as
     =F_{\mathcal T}(x_t,\ldots,x_{t-L+1})+\varepsilon_{t+1}
 \end{equation}
 
-The bounded-domain constructor certifies the induced transition of the
+The Jacobian constructor certifies the induced transition of the
 augmented state. For
 $D=[-r_D,r_D]^L$, interval propagation supplies both an output bound for
 $F_{\mathcal T}$ and derivative bounds
@@ -51,7 +51,7 @@ vocabulary whose trajectories can be generated with an explicit mathematical
 stability guarantee.
 
 Table~\ref{tab:four-generator-strategies} summarizes the implemented
-comparison. The Shao--Wu factor mode and the bounded-domain method use
+comparison. The Shao--Wu factor mode and the Jacobian method use
 contraction with different domains and innovation assumptions. The
 product-output mode checks its separately derived uniform second-moment
 bound. Heaps provides a linear multivariate
@@ -65,7 +65,7 @@ evaluated.
 >{\raggedright\arraybackslash}p{0.20\textwidth}
 >{\raggedright\arraybackslash}p{0.34\textwidth}
 >{\raggedright\arraybackslash}p{0.39\textwidth}@{}}
-\caption{Four implemented generator strategies. Guarantees apply
+\caption[Generator Guarantees and Restrictions]{Four implemented generator strategies. Guarantees apply
 under the stated domain, innovation, and initialization assumptions.}
 \label{tab:four-generator-strategies}\\
 \toprule

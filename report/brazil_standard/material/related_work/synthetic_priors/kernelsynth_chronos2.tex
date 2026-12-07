@@ -42,6 +42,11 @@ kernel bank in the paper and released implementation is summarized in
 Table~\ref{tab:kernelsynth-bank}.
 
 \begin{table}[H]
+\caption[KernelSynth Basis Kernels]{Basis-kernel families used by KernelSynth. The released code stores
+several parameterized instances of each family in $\mathcal K$, so sampling is
+over kernel type and parameterization.}
+\label{tab:kernelsynth-bank}
+
 \centering
 \small
 \renewcommand{\arraystretch}{1.08}
@@ -59,10 +64,7 @@ Periodic & Repeating patterns over common temporal frequencies &
 hourly-, daily-, weekly-, monthly-, quarterly-, and yearly-inspired periods \\
 \bottomrule
 \end{tabular}
-\caption{Basis-kernel families used by KernelSynth. The released code stores
-several parameterized instances of each family in $\mathcal K$, so sampling is
-over kernel type and parameterization.}
-\label{tab:kernelsynth-bank}
+
 \end{table}
 
 The released bank contains 33 parameterized entries. Kernels are sampled with
@@ -72,8 +74,7 @@ summarizes the families rather than reproducing every entry. If numerical GP
 sampling fails, the public script discards that attempt and samples again.
 Its Arrow record stores only the arbitrary start timestamp and the generated
 target; the sampled kernel expression is available during generation but is
-not retained in the released record.\footnote{Official KernelSynth generator:
-\url{https://github.com/amazon-science/chronos-forecasting/blob/main/scripts/kernel-synth.py}.}
+not retained in the released record.
 
 Kernel addition and multiplication have distinct meanings. If
 $\kappa_\star=\kappa_a+\kappa_b$, a GP draw can be interpreted as the sum of
@@ -123,7 +124,7 @@ cost in $T_{\mathrm{syn}}$ and quadratic memory, while process-level parallelism
 raises corpus throughput by generating different series concurrently. The
 released script also defines an eigendecomposition-based sampling alternative;
 its main generation path uses scikit-learn's GP sampler. This implementation
-detail matters for the proposed benchmark: GP examples can be generated in
+detail matters for the synthetic benchmark: GP examples can be generated in
 parallel, but long trajectories require either bounded length, approximate GP
 sampling, structured kernels, or a different procedural generator. The public
 script also does not assign stable mechanism and trajectory identifiers or a
@@ -193,7 +194,7 @@ GP. An added numerical jitter changes that covariance and must be recorded.
 In the singular case, the displayed row is the derivative of the stated
 linear extension; data-supported perturbations stay on the GP support.
 This
-horizon-specific explanation is a construction proposed for the benchmark,
+horizon-specific explanation is a construction considered for the benchmark,
 rather than an explanation artifact distributed with KernelSynth. Fixing
 $\kappa_\star$ and resampling the GP creates several trajectories from one
 mechanism; storing separate mechanism and trajectory seeds makes this operation

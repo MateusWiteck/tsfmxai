@@ -35,7 +35,7 @@ source table.
 \small
 \setlength{\tabcolsep}{5pt}
 \renewcommand{\arraystretch}{1.08}
-\caption{Exact transcription of Table~1 in
+\caption[CrossScaleNet Synthetic Datasets]{Exact transcription of Table~1 in
 \citet{delibasoglu2025crossscale}: characteristics of synthetic datasets.}
 \label{tab:crossscale-datasets-exact}
 \begin{tabular}{@{}
@@ -81,8 +81,7 @@ also compare attention maps visually with post-hoc ShapTime on real examples.
 The paper and its official repository provide the reported
 sufficiency/comprehensiveness values, while the masking baseline and
 forecast-distance calculation remain underspecified for exact
-numerical implementation from these sources alone.\footnote{Official
-repository linked by the paper: \url{https://github.com/mribrahim/LMS-TSF}.}
+numerical implementation from these sources alone.
 Thus, the synthetic reference specifies \emph{where} relevant information
 occurs in the input history, while the other tests assess model behavior
 without requiring a known generator.

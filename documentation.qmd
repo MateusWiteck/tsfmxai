@@ -1,6 +1,6 @@
 ---
 title: Documentation
-subtitle: Multiseries generation for forecasting models and equation heads
+subtitle: Foundation model training and explainability evaluation
 metadata-files:
   - website/english.yml
 sidebar: false
@@ -12,13 +12,40 @@ code-copy: true
 
 [Ler esta documentação em português](documentacao.qmd)
 
-Generate connected systems, simulate trajectories and stream numeric batches with
-forecasting targets, canonical equation skeletons and per-channel noise targets.
-Examples below run in order after installing the repository with
-`python -m pip install -e .`. Website publication never executes these examples.
+Use TSFMXAI to [train a foundation model](#train-foundation-model) or [evaluate explainability methods](#evaluate-explainability) on synthetic time series with known mechanisms.
+
+## Train a foundation model {#train-foundation-model}
+
+### Pretrain Chronos-2 on synthetic data
+
+The reference pipeline initializes Chronos-2 with random weights and trains
+on synthetic windows. This example uses the project's generator (`--arm own`)
+and generates data during a time-budgeted run (Study B). Run it from the
+repository root with Python 3.11 and a CUDA GPU. The example configuration fixes
+the seed, context and horizon lengths, channel count, and a ten-hour budget.
+
+```bash
+python -m pip install -e ".[learning]"
+python -m pip install chronos-forecasting
+python scripts/run_prior_baseline.py train --config configs/experiments/prior_baseline_example.json --arm own --study time --output outputs/prior_baseline/own_study_b --device cuda
+```
+
+For training with a prebuilt corpus (Study A), run `prepare` with the same
+configuration and `--arm own --corpus PATH`. Then use `train --study controlled`
+with the same `--corpus`. To supervise the equation head as well, use a
+configuration with channel indexing, such as
+`configs/experiments/prior_baseline_frozen_head.json`, and pass
+`--equation-head --teacher-source TEACHER_PATH` when preparing the corpus
+and when training. See the [experiment index](index-en.qmd) for the study notebooks.
+
+### Generate batches for another model
+
+Use the API below to keep the generator and swap the model. Feed `batch.context`
+to the model, use `batch.future` as the forecasting target, and use the masks
+to exclude padding. The equation-head fields are available for auxiliary losses.
 
 ::: {.callout-note}
-## Current scope
+### Current scope
 Per-channel treatments support **original ASTs** and **Shao–Wu factor protection**.
 Heaps and bounded-domain contraction require further per-channel adaptations and
 are explicitly rejected here. Mixed systems do not claim joint stability.
@@ -26,7 +53,7 @@ Example lag/degree settings are illustrative; the coverage experiment must selec
 the reference configuration.
 :::
 
-## Functions and complete examples
+### Functions and complete examples
 
 | Function | Purpose |
 |---|---|
@@ -34,7 +61,7 @@ the reference configuration.
 | `build_multiseries_system(...)` | Build from explicit equations and choices without hidden sampling |
 | `generate_training_batches(...)` | Stream padded NumPy batches; expose a fixed `.codec` and live `.stats` |
 
-### Sample a system and generate batches
+#### Sample a system and generate batches
 
 ```python
 from dataclasses import replace
@@ -83,7 +110,7 @@ for batch in stream:
 print(stream.stats.accepted_trajectories, stream.stats.skipped_trajectories)
 ```
 
-### Build explicit equations
+#### Build explicit equations
 
 ```python
 from tsfmxai.generators.random_expression import SampledMechanism
@@ -118,7 +145,7 @@ assert decoded["skeleton"] == explicit_system.canonical[0].skeleton
 print(batch.noise_targets)
 ```
 
-### Initialization, curriculum and output variants
+#### Initialization, curriculum and output variants
 
 ```python
 histories = [
@@ -142,13 +169,13 @@ alternative_batch = next(alternative)
 resample_both = replace(trajectory, resample_innovations=True)
 ```
 
-## Parameter reference
+### Parameter reference
 
 “Required” means there is no default. Counts use Python integers, not booleans.
 Numeric scales and probabilities must be finite. Library defaults are not
 coverage-selected scientific defaults.
 
-### `MultiseriesConfig`
+#### `MultiseriesConfig`
 
 | Parameter | Accepted values | Default |
 |---|---|---|
@@ -166,7 +193,7 @@ coverage-selected scientific defaults.
 Probability sums use `numpy.isclose`; sampling normalizes them. Zero-probability
 entries are allowed; unknown keys are rejected. Counts are sampled, not quota-filled.
 
-### `CombinatorialTreeConfig`
+#### `CombinatorialTreeConfig`
 
 | Parameter | Accepted values | Default |
 |---|---|---|
@@ -185,7 +212,7 @@ random positive/negative signs. For degree zero, construct the AST config with
 `require_lag=False` and set `allow_no_lags=True`. Large operator/degree bounds may
 make combinatorial counting and expansion expensive even without a fixed API cap.
 
-### Noise and explicit treatments
+#### Noise and explicit treatments
 
 | Object / parameter | Accepted values | Default |
 |---|---|---|
@@ -203,7 +230,7 @@ innovations have support `[-sqrt(3)*std, sqrt(3)*std]`. Std is fixed across time
 and trajectories of that channel. Innovations are independent across channels and
 time. Gain parameters are validated even when the original treatment does not use them.
 
-### `HistorySpec`
+#### `HistorySpec`
 
 | Parameter | Accepted values | Default |
 |---|---|---|
@@ -220,7 +247,7 @@ uses `offset + amplitude*cos(2*pi*k/period)`; uniform spans
 with `offset`, ignoring amplitude. Period/fraction are unused for other kinds.
 These are the same startup laws as the initialization experiments, without implicit burn-in.
 
-### `TrajectoryConfig`
+#### `TrajectoryConfig`
 
 | Parameter | Accepted values | Default |
 |---|---|---|
@@ -232,7 +259,7 @@ Generated steps exclude startup history. There is no magnitude cutoff. The failu
 policy is fixed: 3 retries with new startup histories (deterministic histories stay identical),
 then, for config-sampled systems, the tree is discarded and a new one is sampled until one works.
 
-### `TrainingFormat`
+#### `TrainingFormat`
 
 | Parameter | Accepted values | Default |
 |---|---|---|
@@ -247,7 +274,7 @@ then, for config-sampled systems, the tree is discarded and a new one is sampled
 Stride may create overlapping windows or gaps. Incomplete windows are omitted;
 the last batch may be smaller. The iterator is single-pass.
 
-### Function arguments
+#### Function arguments
 
 | Function / argument | Accepted values and default |
 |---|---|
@@ -268,7 +295,7 @@ the last batch may be smaller. The iterator is single-pass.
 Builder and batch-generator arguments are keyword-only. Every AST source must
 belong to its allowed set. Supply either `config` + `num_systems` or `systems`.
 
-## Dependencies and treatment semantics
+### Dependencies and treatment semantics
 
 Connections are permissions, not mandatory edges. A random channel order is used
 for chains. `linked_chain` allows the predecessor if the external-source cap is
@@ -287,7 +314,7 @@ per-equation scale is `safety_factor * min(1, target_gain/g)`, where `g` sums ab
 source/lag derivative bounds (use ratio 1 when `g=0`). This is not the existing
 joint spectral-norm certificate; `joint_certificate` remains `None` for mixed systems.
 
-## Batch fields and equation heads
+### Batch fields and equation heads
 
 | Field | Meaning |
 |---|---|
@@ -309,7 +336,7 @@ normalization/tokenization is applied; any adapter must preserve the interpretat
 of equation/noise targets. Keep all windows of one system in the same evaluation
 split when testing generalization to new mechanisms; splits are not automatic.
 
-## Numerical failures and reproduction
+### Numerical failures and reproduction
 
 Simulation uses float64, followed by checked output conversion. Finite large
 values are accepted without clipping. Nonfinite inputs, execution, output conversion
@@ -321,3 +348,74 @@ Startup and innovation streams have separate indexed seeds. Changing batch size
 does not change sampled examples. Recreate the iterator to replay the run.
 Metadata contains in-memory Python objects; the API does not automatically persist
 a corpus or standalone manifest. Failure logs may grow during long runs.
+
+## Evaluate time-series explainability methods {#evaluate-explainability}
+
+Use the same known dependencies to compare explanations of the same forecast.
+Here the target is the one-step median forecast for the third channel of a
+frozen Chronos-2 model. That channel's equation has two direct parents, the
+first channel at lag 1 and the second at lag 4. The support mask follows the
+context's `[channel, time]` shape, with the latest observation in column `-1`.
+Install the same dependencies as in the training guide.
+
+```python
+from functools import partial
+
+import numpy as np
+import torch
+from chronos import Chronos2Pipeline
+
+from tsfmxai.explainability.forecast_gradients import (
+    chronos_median, input_attributions, support_scores,
+)
+from tsfmxai.generators.trajectory import generate_multivariate_trajectory
+from tsfmxai.representations.expression import Add, Lag, MechanismBinding, Multiply, Parameter
+
+expressions = (
+    Parameter("zero"),
+    Parameter("zero"),
+    Add(Multiply(Parameter("a"), Lag(0, "L1")),
+        Multiply(Parameter("b"), Lag(1, "L4"))),
+)
+bindings = (
+    MechanismBinding({"zero": 0.0}, {}),
+    MechanismBinding({"zero": 0.0}, {}),
+    MechanismBinding({"a": 0.45, "b": -0.35}, {"L1": 1, "L4": 4}),
+)
+series = generate_multivariate_trajectory(
+    expressions, bindings, initial_values=np.zeros((3, 4)),
+    generated_steps=256, innovation_std=0.35, seed=4210,
+)
+context = torch.as_tensor(series[:, -128:], dtype=torch.float32)
+support = np.zeros(context.shape, dtype=bool)
+support[0, -1] = True
+support[1, -4] = True
+
+pipeline = Chronos2Pipeline.from_pretrained(
+    "amazon/chronos-2",
+    revision="29ec3766d36d6f73f0696f85560a422f50e8498c",
+    dtype=torch.float32,
+    device_map="cpu",
+)
+model = pipeline.model.eval().requires_grad_(False)
+forecast = partial(chronos_median, model, target=2)
+_, gradient, gradient_times_input = input_attributions(forecast, context)
+for name, attribution in (
+    ("gradient", gradient),
+    ("gradient_x_input", gradient_times_input),
+):
+    print(name, support_scores(attribution.numpy(), support))
+```
+
+To evaluate another method, pass its attribution map to `support_scores` with
+the same mask. Compare methods on the same windows and seeds. The function
+computes average precision, recall among the top *k* channel–lag pairs by
+magnitude (*k* is the number of direct parents, with ties averaged at the
+cutoff), and the fraction of absolute attribution mass on those parents.
+Indirect paths can influence forecasts at longer horizons. This protocol
+measures one-step direct-parent recovery. Measure forecasting error separately.
+
+See the full protocols for
+[univariate](experiments/chronos2_explainability/01_chronos2_univariate_direct_dependencies.ipynb)
+and [multivariate](experiments/chronos2_explainability/02_chronos2_multivariate_direct_dependencies.ipynb)
+dependencies, and the [limits of the direct-parent reference](experiments/chronos2_explainability/03_direct_dependency_benchmark_limitations.ipynb).

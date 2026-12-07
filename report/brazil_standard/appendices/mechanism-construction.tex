@@ -1,0 +1,30 @@
+\section{Mechanism Representation and Construction}
+\label{app:mechanism-construction}
+
+We sample an executable recurrence before generating its observations and
+retain its expression, numerical parameters, lag assignments, innovation law,
+and initialization policy. Multiple trajectories can therefore share a
+mechanism while differing in their initial histories and innovations.
+This section describes the representation, construction, execution, and
+parallel batching of these mechanisms. Experimental protocols appear in
+Section~\ref{sec:experimental-design}.
+
+\input{material/implemented_generator/01_autoregressive_motivation}
+\input{material/results/01_autoregressive_coverage}
+\input{material/implemented_generator/02_vocabulary_and_representation}
+\input{material/implemented_generator/03_mechanism_construction}
+\input{material/implemented_generator/04_trajectory_generation}
+\input{material/implemented_generator/05_parallel_generation}
+\input{material/implemented_generator/06_generation_overview}
+
+
+\subsection{Hybrid Generation Pipeline}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=0.75\textheight,keepaspectratio]{../diagrams/pdf/generator_internals.pdf}
+\caption[Hybrid Multivariate Example Construction]{Construction of a hybrid multivariate training example and uses of
+the recorded equation. The low-noise variant changes the self-only channel
+mix to 90\% Heaps and 10\% Jacobian and scales innovation standard deviations
+by 0.05.}
+\label{fig:generator-internals}
+\end{figure}

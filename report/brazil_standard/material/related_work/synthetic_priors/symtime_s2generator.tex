@@ -112,7 +112,7 @@ transformations.
     \draw[flow] (add.east) -- (f.west);
     \draw[flow] (f)--(pair);
 \end{tikzpicture}
-\caption{S$^2$Generator separates the sampled symbolic transformation from
+\caption[Symbolic Transformations in S$^2$Generator]{S$^2$Generator separates the sampled symbolic transformation from
 the process that supplies its temporal inputs. The displayed tree acts on one
 aligned input vector $\mathbf x_t$ at a time; mixture or ARMA sampling creates
 the trajectory across $t$.}
@@ -166,6 +166,10 @@ input/output dimensional coverage, and cross-modal pretraining on the
 resulting series--symbol pairs.
 
 \begin{table}[H]
+\caption[Series--Symbol Generation and Symbolic Regression]{The same broad unary--binary tree machinery receives different
+temporal semantics and supports different learning objectives.}
+\label{tab:s2-vs-symbolic-regression}
+
 \centering
 \footnotesize
 \renewcommand{\arraystretch}{1.06}
@@ -180,9 +184,7 @@ ODEFormer & Vector field $\dot{\mathbf x}=\mathbf f(\mathbf x)$ & Numerical inte
 S$^2$Generator and SymTime & Pointwise multivariate map $\mathbf y_t=\mathbf f_{\mathrm{S^2}}(\mathbf x_t)$ & Mixture or ARMA process $\mathbf G_X$ generates the input trajectory & Time-series representation aligned with symbolic semantics \tabularnewline
 \bottomrule
 \end{tabular}
-\caption{The same broad unary--binary tree machinery receives different
-temporal semantics and supports different learning objectives.}
-\label{tab:s2-vs-symbolic-regression}
+
 \end{table}
 
 \paragraph{Explanation ground truth available to this thesis.}
@@ -210,7 +212,7 @@ $\mathbf y_t$. A variable--lag forecasting reference additionally requires
 the ARMA mechanism in $\mathbf G_X$ and propagation of its lagged dependence
 through $\mathbf f_{\mathrm{S^2}}$. Retaining both halves of
 Equation~\eqref{eq:s2-complete-generator} would therefore strengthen the
-proposed benchmark: the expression tree records the nonlinear cross-variable
+synthetic benchmark: the expression tree records the nonlinear cross-variable
 transformation, while the sampled input-process record supplies temporal
 memory. Extending the tree leaves themselves with
 $\operatorname{LAG}(j,\ell)$ or recursive feedback would make temporal
@@ -226,11 +228,13 @@ generator architecture and paired-data precedent; Equations
 \eqref{eq:s2-structural-mask}--\eqref{eq:s2-local-jacobian} show the additional
 references that can be derived once all sampled mechanisms are retained.
 
-The official implementations are available in the S$^2$Generator repository
-(\url{https://github.com/wwhenxuan/S2Generator}) and the SymTime repository
-(\url{https://github.com/wwhenxuan/SymTime}).
+
 
 \begin{table}[H]
+\caption[Synthetic Pretraining Methods]{Relationship between the synthetic pretraining methods, their
+high-throughput implementations, and the synthetic explanation benchmark.}
+\label{tab:foundation-synthetic-comparison}
+
 \centering
 \footnotesize
 \renewcommand{\arraystretch}{1.04}
@@ -245,7 +249,5 @@ TimePFN/LMC-Synth & Latent GP kernels and Dirichlet mixing matrix & CPU-parallel
 S$^2$Generator and SymTime & Pointwise expression trees plus mixture/ARMA input processes & Approximately linear cost in sequence length for fixed mechanism size and paired series--symbol pretraining; supplies contemporaneous structure and a local Jacobian, while the retained input process adds temporal ground truth. \\
 \bottomrule
 \end{tabular}
-\caption{Relationship between the synthetic pretraining methods, their
-high-throughput implementations, and the proposed explanation benchmark.}
-\label{tab:foundation-synthetic-comparison}
+
 \end{table}

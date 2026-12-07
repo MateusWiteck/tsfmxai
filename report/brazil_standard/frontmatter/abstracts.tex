@@ -14,7 +14,9 @@ adicional de treinamento: além de
 prever valores futuros, o modelo pode aprender a inferir, a partir do
 histórico, a estrutura que relaciona esses valores às observações
 passadas. Em uma comparação exploratória sob a mesma configuração
-experimental, a prior proposta reduziu em 9 a 15\% a
+experimental e exposi??o igualada (Estudo~A), a configura??o com 90\%
+de Heaps entre os canais autorregressivos sem depend?ncias externas, ru?do
+reduzido e supervis?o auxiliar balanceada reduziu em 9 a 15\% a
 média geométrica do erro absoluto médio (MAE) por canal em relação ao
 LMC-Synth, um gerador de séries temporais com dependências entre variáveis
 usado como referência, em cinco conjuntos de dados reais. As equações do gerador
@@ -49,7 +51,9 @@ equations also provide supervision for an
 auxiliary task that recovers the structure of the generating mechanism
 from the observed history.
 In an exploratory comparison using the same architecture and number of
-training updates, the proposed prior reduced the geometric mean of
+training updates (Study~A), the configuration with a 90\% Heaps share among
+self-only channels, reduced noise, and balanced auxiliary supervision reduced
+the geometric mean of
 channel-level mean absolute errors by 9 to 15\% across five real-world
 datasets relative to LMC-Synth, our baseline. This result shows that the training
 distribution produced by the generator can improve forecasting on real

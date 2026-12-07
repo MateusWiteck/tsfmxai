@@ -1,0 +1,75 @@
+\section{AR History Initialization}
+\label{app:lag-initialization}
+
+A recurrence requires an initial lag history before its first update.
+Changing this history while fixing the equation and future innovations
+isolates the effect of initialization on the generated trajectory. Its
+persistence determines which forecast windows contain a transient.
+
+\subsubsection{Initialization Choices}
+The forecasting runs use histories assembled independently for each channel
+by adding randomly selected constant, uniform-white-noise, and cosine
+components. Their levels, amplitudes, periods, and phases vary across draws.
+These histories supply the recurrence's starting values and are excluded
+from the returned training windows.
+
+The separate four-family stability study uses independent uniform histories
+for the original AST, Jacobian, and Shao--Wu families, and a joint stationary
+Gaussian history for Heaps. The latter preserves the correlations between
+channels and lag positions required by the reconstructed VAR
+\citep{heaps2023stationarity}. The hybrid forecasting stream instead uses
+the sampled component mixtures for its Heaps channels as well, so their
+initial values are not stationary draws.
+
+The initialization utilities also support fixed zero or constant histories,
+uniform draws, and cosine histories. Joint stationary draws apply to the
+standalone Heaps construction. Initial histories must respect each
+construction's assumptions; in particular, Jacobian histories must remain
+inside the certified domain.
+
+\subsubsection{Restrictions and Guarantees for Each Generator}
+For the Jacobian method, every initial value must lie in the box used to
+verify contraction and domain containment. Changing values within that box
+preserves the verified conditions. Enlarging it requires recomputing the
+bounds and, potentially, changing the equation's scale.
+
+For Shao--Wu factor saturation, the global conditions permit any fixed finite
+history. The influence of that history decreases under the shared-innovation
+comparison in \citet{shao2007spectral}. Random
+histories need finite second moments for the corresponding second-moment
+comparison. For product-output saturation, the amplitude bound must include
+the size of the chosen initial history. A larger initial range can increase
+the reported bound.
+
+For Heaps' VAR construction, any finite initial history can be propagated by
+the stable recurrence. Stationarity from the beginning requires the joint
+stationary initialization.
+An arbitrary fixed history can instead produce a transient: the distribution
+changes during the initial portion of the trajectory as the effect of the
+starting values fades. The original unconstrained AST accepts finite initial
+values through the recurrence evaluator; its subsequent behaviour is assessed
+empirically.
+
+\subsubsection{Controlled Comparisons and Evaluation Windows}
+An initialization experiment should keep each sampled mechanism, its
+coefficients, and the innovation law fixed while varying its initial history.
+Using the same future innovation values across those histories isolates the
+effect of initialization. Separate runs with independent future innovations
+answer a different question: whether their statistical behaviour becomes
+similar despite continued trajectory-level differences.
+
+The returned trajectory arrays retain the initial history as a prefix;
+evaluation selects the recursively generated portion that follows it.
+The reported window starts with the first recursively generated
+observation and includes its transient. Comparisons should report the
+starting-history policy, the generated horizon, and early-versus-late
+diagnostics explicitly. Repeated trajectories of the same mechanism allow
+variation due to initialization and noise to be distinguished from variation
+between mechanisms. The explosion, low-amplitude, and tail diagnostics provide a shared basis for these tests.
+
+% Planned study: zero/nonzero fixed histories; independently sampled histories
+% at several admissible scales; stationary joint VAR histories; boundary cases.
+% Pair identical mechanisms and innovation arrays when isolating initialization.
+% Evaluate forgetting curves, ensemble moments, finite-horizon quality metrics,
+% forecasting performance, initialization cost, and seed/worker reproducibility.
+% Keep theoretical guarantees distinct from observations on finite simulations.

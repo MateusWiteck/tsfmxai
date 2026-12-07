@@ -5,7 +5,7 @@ Profiling one process that generates batches of the preliminary P25
 configuration located the cost. The recursive evaluation of the bound trees,
 one call per node, channel, and time step, took about 70\% of the time. The
 KernelSynth draws, which include a Cholesky factorization, took about 5\%.
-Two changes followed, both in commit \texttt{86b6844}.
+Two changes followed.
 \begin{enumerate}
 \item Each bound tree is compiled once per system into a single Python
  expression that applies the same operations in the same order. Parameters
@@ -28,7 +28,7 @@ prepared it. With one thread per worker, it no longer does.
 Table~\ref{tab:generation-speedup} reports steady-state throughput, excluding
 worker start-up, for the original code, each change separately, and both.
 \begin{table}[htbp]\centering
-\caption{Batch generation throughput in batches per second, with speedup over
+\caption[Generation Speedups]{Batch generation throughput in batches per second, with speedup over
 the original code in parentheses. Local: Windows, eight logical cores, eight
 workers, 200 batches of the preliminary configuration. Remote: one process
 with ten P25 batches, run while the corpus preparation occupied the machine.}

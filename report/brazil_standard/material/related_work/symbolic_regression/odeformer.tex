@@ -105,7 +105,7 @@ regression. Its meaning is now $\dot x_1=f_1(\mathbf x)$.
     \draw[flow] (integrate)--(trajectory);
     \draw[flow] (trajectory)--(transformer);
 \end{tikzpicture}
-\caption{What remains and what changes in ODEFormer. The symbolic mechanism is
+\caption[ODEFormer Generation Process]{What remains and what changes in ODEFormer. The symbolic mechanism is
 still a unary--binary tree. Numerical integration is inserted between that
 tree and the observations because the tree specifies a derivative rather than
 the next sample directly.}
@@ -152,8 +152,7 @@ notation. Beam sampling produces candidate systems; the reported default uses
 beam size 50 and temperature 0.1. Every candidate is integrated from the
 observed initial condition, and the equation with the highest reconstruction
 $R^2$ is selected. An optional BFGS step refines numerical constants. The
-complete implementation is released by the authors.\footnote{Official
-ODEFormer implementation: \url{https://github.com/sdascoli/odeformer}.}
+complete implementation is released by the authors.
 
 \paragraph{How mechanism recovery is evaluated.}
 The paper distinguishes two trajectory-level tests:
@@ -213,14 +212,14 @@ the integration. One principled reference is the flow sensitivity
 \end{equation}
 
 Equations~\eqref{eq:odeformer-structural-gt}--
-\eqref{eq:odeformer-flow-sensitivity} are a benchmark interpretation proposed
+\eqref{eq:odeformer-flow-sensitivity} are a benchmark interpretation considered
 for this thesis. ODEFormer evaluates reconstructed and generalized trajectories
 instead. The distinction resolves the apparent loss of explainability: the
 symbolic ODE makes the governing law explicit, while a contribution to a
 particular future state additionally depends on the initial condition, the
 visited trajectory, interactions, and the chosen horizon.
 
-\paragraph{Position in the proposed research.}
+\paragraph{Position in the research.}
 ODEFormer provides a useful advanced extension and a methodological bridge to
 continuous-time system identification. The November benchmark can keep its
 core around discrete-time recurrences, where a sampled tree directly generates

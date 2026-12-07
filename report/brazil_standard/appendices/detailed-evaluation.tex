@@ -1,0 +1,697 @@
+\section{Detailed Generator Results}\label{app:detailed-generator-results}
+
+
+Tables~\ref{tab:generator-outcomes}, \ref{tab:generator-speed}, and
+\ref{tab:generator-tail-outcomes} summarize
+the executed four-family experiment introduced in
+Section~\ref{sec:generator-evaluation-protocol}.
+The Shao--Wu row uses the product-lag saturation mode, the construction retained for the
+benchmark. The sampled trees use lags 1--16, the default lag range of the
+generators.
+All families use 5,000 mechanisms, one channel, one trajectory per mechanism,
+and innovation standard deviation 0.05. The original, Jacobian, and
+Shao--Wu families start from uniform histories, with each family using its
+specified radius. Heaps uses joint stationary Gaussian histories. The construction rules and
+noise distributions are part of each family's definition, so this compares
+complete generation policies.
+
+\begin{table}[H]
+\caption[Explosion and Near-Zero Trajectory Rates]{Finite-horizon diagnostics, with all 5,000 attempts in each
+denominator. Near-zero band means that the final 24 values lie within
+$[-0.15,0.15]$ in a non-explosive prefix.}
+\label{tab:generator-outcomes}
+
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{Explosion rate (\%)} & Near-zero band (\%) \\
+\cmidrule(lr){2-4}
+Generator & $h=96$ & $h=192$ & $h=384$ & $h=384$ \\
+\midrule
+Original AST & 43.86 & 48.90 & 52.24 & 10.36 \\
+Jacobian contraction & 0.00 & 0.00 & 0.00 & 56.22 \\
+Shao--Wu (product lags) & 0.00 & 0.00 & 0.00 & 23.68 \\
+Heaps VAR & 0.00 & 0.00 & 0.00 & 41.54 \\
+\bottomrule
+\end{tabular}
+
+\end{table}
+
+By step 384, the original sampler crosses the operational explosion criterion
+in 2,612 of 5,000 trajectories (52.24\%).
+All original-AST failures in this record are finite threshold crossings;
+execution stops at their first crossing. Each controlled
+family records zero crossings in these 5,000 trials. Although no crossings were observed, the event probability need not be zero.
+A 95\% confidence interval for this probability, calculated from the
+5,000 trials using the Wilson binomial method, has an upper endpoint of
+approximately 0.077\%. The probabilistic interpretation concerns draws from the
+configured mechanism/trajectory prior. Analytic domain containment provides
+the stronger pathwise statement for the Jacobian family under its
+bounded noise law.
+
+
+
+Generation cost and the frequency of small-amplitude trajectories differed
+between the controlled families. The serial implementation delivered about
+100 complete paths per second for Shao--Wu, 95 for Jacobian, and 67 for Heaps
+under the recorded workload. These are generator measurements, not training
+throughput or evidence of forecasting quality. The timing decomposition and
+complete tail diagnostics are reported in
+Appendix~\ref{app:stability-diagnostics}.
+
+Shao--Wu illustrates the effect of direct initialization: 58.50\% satisfy
+persistent flatness, but only 10.24\% are quiet at both observed endpoints;
+38.30\% exhibit the required reduction in variation from the initial window.
+This finite-horizon change is consistent with an initialization transient;
+it does not establish convergence of individual noisy paths to a constant.
+Persistent nonzero plateaus account for 30.72\% of attempts and are captured
+by the level-independent diagnostic in addition to the near-zero band.
+For the original AST,
+2,388 trajectories reach step 384; persistent flatness is 33.04\% among these
+eligible paths, compared with 15.78\% of all attempts.
+
+The tolerance matters substantially. At 0.05, all four families have zero
+persistent-flatness events in this sample. At 0.10, their rates are 1.40\%,
+75.80\%, 4.30\%, and 1.50\%, respectively, in the table's order.
+Thus the 0.15 classification describes variation at the chosen noise-relative
+scale.
+
+
+\subparagraph{Implications for dataset construction.}
+The controlled families substantially reduce observed explosion events while
+changing small-amplitude behaviour and generation cost. The added diagnostics
+separate observed flattening from quiet initial and terminal windows, and
+capture persistent small variation at nonzero levels. Their 0.15 tolerance
+is three innovation standard deviations and includes some fluctuating
+processes. Changes between finite windows can also arise from stochastic
+variation, especially in stationary-initialized families. These measurements
+provide operational dataset strata together with their noise scale, tolerance,
+and observation duration.
+
+﻿\section{Detailed Forecasting Results}\label{app:detailed-forecast-results}
+
+\begingroup
+\Urlmuskip=0mu plus 2mu\relax
+\def\UrlBreaks{\do\/\do\-\do\_}
+
+\paragraph{Evaluation Metrics and Contrasts}
+For observed target cells $\mathcal O_c$ of channel $c$, we compute
+\begin{equation}
+ \operatorname{MAE}_c=\frac{\sum_{i\in\mathcal O_c}|\hat y_i-y_i|}{|\mathcal O_c|},
+ \qquad
+ \operatorname{WAPE}_c=100\frac{\sum_{i\in\mathcal O_c}|\hat y_i-y_i|}
+                                  {\sum_{i\in\mathcal O_c}|y_i|}.
+ \label{eq:reported-forecast-metrics}
+\end{equation}
+WAPE is undefined when its denominator is zero. It uses channel totals,
+which avoids pointwise division by nighttime solar values. For dataset $D$
+with $C_D$ channels, the primary summary is
+\begin{equation}
+ R_D(m)=\exp\left[\frac{1}{C_D}\sum_{c=1}^{C_D}
+ \log\frac{\operatorname{MAE}_c(m)}{\operatorname{MAE}_c(\mathrm{seasonal})}\right],
+ \qquad Q_D(m,b)=\frac{R_D(m)}{R_D(b)}.
+ \label{eq:dataset-forecast-contrast}
+\end{equation}
+The seasonal baseline repeats the previous 24 hours. Values $R_D<1$ mean
+lower error than that baseline; $Q_D<1$ favors model $m$ over control $b$.
+The reported percentage change is $100(Q_D-1)$. All compared models use the
+same forecast origins and observed-target masks. Different physical units
+are combined through ratios rather than averaging raw channel errors.
+A gain over LMC-Synth need not imply a gain over the seasonal baseline.
+In particular, the reported Bahia summaries remain above one.
+
+\begin{table}[htbp]\centering\small
+\caption[Training-Arm Components]{Components changed in the principal training contrasts. Auxiliary
+arms add channel identity and both auxiliary targets together.}
+\label{tab:training-components}
+\begin{tabular}{lccc}\toprule
+Arm & Channel index & Skeleton loss & Noise loss \\\midrule
+LMC-Synth & No & No & No \\
+OURS, no aux. supervision & No & No & No \\
+OURS, aux. supervision & Yes & Yes & Yes \\\bottomrule
+\end{tabular}
+\end{table}
+The generator comparison uses unmodified Chronos-2 in both arms. The
+auxiliary comparison evaluates a package of changes. Study~A matches exposure;
+Study~B matches active machine time, including data delivery and teacher work.
+Neither design isolates dependency structure from trajectory diversity.
+
+\paragraph{Training exposure and data delivery.}
+Tables~\ref{tab:foundation-prior-budget} and~\ref{tab:foundation-prior-efficiency}
+summarize training exposure, runtime, trajectory reuse, and batch delivery.
+Study~A matched the number of consumed windows; Study~B included generation
+within a ten-hour machine budget. The AST multiseries prior supplied about 10\%
+more updates than LMC-Synth in Study~B, while batch waiting fell from
+11.84\% to 0.64\% of active time.
+
+Auxiliary supervision added about 1\% to training time at matched exposure.
+Under the time budget, serial teacher-target computation reduced the number
+of updates by about 8\% relative to the original prior without the head.
+The corresponding forecasting contrast therefore includes the cost of this
+implementation. In Study~A, targets were prepared before the training clock
+started. The preliminary $p=0.50$ run was reused as the Study~A control
+because its configuration and exposure matched the planned arm.
+
+The Study~B arms ran sequentially on the same machine. Study~A used a
+separate host with a different CPU, so throughput across studies is not a
+controlled hardware comparison. Batch waiting measures the consumer's wait
+for data rather than GPU inactivity directly.
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{3pt}
+\caption[Studies A and B: Training Budgets]{Training budgets and exposure in Studies~A and~B. Controlled-corpus runs match exposed
+examples and updates; pipeline runs match elapsed active machine hours with
+empty run-specific caches. Corpus preparation is excluded from Study~A training hours; the LMC corpus
+took 1.64~h and the original auxiliary corpus took 5.58~h to prepare.}
+\label{tab:foundation-prior-budget}
+\begin{tabular}{lrrr}\toprule
+Study and generator & Machine hours & Updates & Examples \\\midrule
+A: LMC & 12.696 & 445,433 & 7,126,928 \\
+Preliminary: OURS, $p=0.25$ & 12.691 & 445,433 & 7,126,928 \\
+A: OURS (prelim.\ $p=0.50$) & 12.966 & 445,433 & 7,126,928 \\
+A: OURS + aux. supervision & 12.774 & 445,433 & 7,126,928 \\
+A: OURS + aux. supervision, balanced & 12.814 & 445,433 & 7,126,928 \\
+A: OURS, low noise + aux. supervision & 12.789 & 445,433 & 7,126,928 \\
+A: OURS, low noise, no aux. supervision & 12.625 & 445,433 & 7,126,928 \\
+B: LMC & 10.003 & 299,991 & 4,799,856 \\
+B: OURS & 10.002 & 331,438 & 5,303,008 \\
+B: OURS + aux. supervision & 10.001 & 305,007 & 4,880,112 \\
+B: OURS + aux. supervision, balanced & 10.003 & 304,189 & 4,867,024 \\
+B: OURS, low noise + aux. supervision & 10.001 & 298,729 & 4,779,664 \\
+B: OURS, low noise, no aux. supervision & 10.001 & 335,878 & 5,374,048 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption[Studies A and B: Data-Delivery Efficiency]{Additional efficiency diagnostics for Study~A (controlled corpus) and
+Study~B (complete pipeline).
+``Reuse'' is examples divided by unique source trajectories; batch wait is
+consumer-observed time, not a direct GPU-stall measurement.}
+\label{tab:foundation-prior-efficiency}
+\begin{tabular}{lrrr}\toprule
+Study and generator & Unique trajectories & Reuse & Batch wait (\%) \\\midrule
+A: LMC & 34,998 & 203.64 & 0.05 \\
+Preliminary: OURS, $p=0.25$ & 7,126,928 & 1.00 & 0.06 \\
+A: OURS (prelim.\ $p=0.50$) & 7,126,928 & 1.00 & 0.05 \\
+A: OURS + aux. supervision & 7,126,928 & 1.00 & 0.07 \\
+A: OURS + aux. supervision, balanced & 7,126,928 & 1.00 & 0.07 \\
+A: OURS, low noise + aux. supervision & 7,126,928 & 1.00 & 0.07 \\
+A: OURS, low noise, no aux. supervision & 7,126,928 & 1.00 & 0.06 \\
+B: LMC & 34,998 & 137.15 & 11.84 \\
+B: OURS & 5,303,008 & 1.00 & 0.64 \\
+B: OURS + aux. supervision & 4,880,112 & 1.00 & 9.22 \\
+B: OURS + aux. supervision, balanced & 4,867,024 & 1.00 & 9.17 \\
+B: OURS, low noise + aux. supervision & 4,779,664 & 1.00 & 9.66 \\
+B: OURS, low noise, no aux. supervision & 5,374,048 & 1.00 & 0.66 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Synthetic validation is used to diagnose training rather than rank priors
+whose validation distributions differ. The rise in the LMC independent-stage
+loss motivates the reuse analysis below. Stage-end measurements and
+dataset-level real-data errors are provided in
+Appendix~\ref{app:supplementary-forecast-results}.
+
+\paragraph{Real-data forecasting.}
+Table~\ref{tab:lmc-dataset-relative-mae} summarizes errors
+on the common 2019 windows: 255 daily-grid origins at Ibirapuera and 357
+in Bahia, each with 96 context and 96 forecast hours. Persistence,
+DLinear, and historical LMC scores come from the executed local notebook.
+All checkpoints were evaluated on the same origins and masks.
+
+DLinear \citep{zeng2023transformers} was fitted locally on 2014--2017 air
+observations or 2012--2017 energy observations, with validation in 2018.
+Its training protocol was revised after preliminary inspection of 2019
+results, making this comparison exploratory. Historical LMC checkpoints
+also differ from the matched-budget arms: ``ES'' used synthetic-validation
+early stopping, whereas ``final'' used the earlier fixed-update budget.
+The Study~A/B rows use the final checkpoints of their respective budgets.
+
+
+Table~\ref{tab:lmc-dataset-relative-mae} summarizes each dataset separately,
+using the geometric mean of its channels' MAE relative to that channel's
+seasonal-naive MAE. A ratio above one means worse than the seasonal control
+on that dataset's summary. Study B LMC is below one for Ibirapuera but above
+one for Bahia; performance therefore differed between the two datasets. Under the
+same ten machine hours, the AST multiseries generator lowers the geometric mean of the
+per-channel MAE relative to Study~B LMC by 2.3\% on Ibirapuera (4 of 5
+channels) and 2.3\% on Bahia (3 of 4). These are point estimates on inspected
+origins; their paired temporal-block intervals have not been computed. With
+the same exposure, the equation head changes the Study~A summary by $-0.9\%$
+on Ibirapuera and $-0.8\%$ on Bahia relative to the arm without it, with
+variation across training seeds unmeasured. Under equal machine time on
+the original corpus, the head arm's error rises by 1.4\% on Ibirapuera and
+falls by 1.6\% on Bahia.
+
+\begin{table}[H]
+\centering\small
+\caption[Zero-Shot Forecasting on Brazilian Datasets]{Exploratory 2019 zero-shot adequacy of every synthetic-prior run,
+reported separately for each dataset. Lower relative MAE is better;
+the number of improved channels counts MAE below the seasonal naive.}
+\label{tab:lmc-dataset-relative-mae}
+\begin{tabular}{llrrr}\toprule
+Dataset & Run & Origins & Relative MAE & Improved channels \\\midrule
+Ibirapuera & Prelim.: OURS, $p=0.25$ & 255 & 0.9565 & 4/5 \\
+Ibirapuera & A: LMC & 255 & 1.0175 & 3/5 \\
+Ibirapuera & A: OURS (prelim.\ $p=0.50$) & 255 & 0.9265 & 4/5 \\
+Ibirapuera & A: OURS + aux. supervision & 255 & 0.9184 & 5/5 \\
+Ibirapuera & B: LMC & 255 & 0.9584 & 4/5 \\
+Ibirapuera & B: OURS & 255 & 0.9364 & 4/5 \\
+Ibirapuera & B: OURS + aux. supervision & 255 & 0.9497 & 4/5 \\
+\midrule
+Bahia & Prelim.: OURS, $p=0.25$ & 357 & 1.1503 & 2/4 \\
+Bahia & A: LMC & 357 & 1.2390 & 1/4 \\
+Bahia & A: OURS (prelim.\ $p=0.50$) & 357 & 1.1417 & 2/4 \\
+Bahia & A: OURS + aux. supervision & 357 & 1.1321 & 2/4 \\
+Bahia & B: LMC & 357 & 1.1800 & 2/4 \\
+Bahia & B: OURS & 357 & 1.1529 & 2/4 \\
+Bahia & B: OURS + aux. supervision & 357 & 1.1344 & 2/4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+
+
+
+
+
+
+
+
+
+
+
+\paragraph{Retrospective Mixture Selection}
+The preliminary comparison evaluated KernelSynth probabilities 0.25 and 0.50
+on all five datasets at matched exposure. Table~\ref{tab:preliminary-selection}
+reports the geometric mean across channels for each dataset; its final row
+also gives equal weight to datasets through a second geometric mean.
+The $p=0.50$ candidate scored lower on four datasets, with an aggregate
+reduction of about 0.95\%. We retained that mixture, but the small difference
+and retrospective inspection do not establish a generally optimal fraction.
+Channel-level WAPE and the selection details are provided in
+Appendix~\ref{app:preliminary-prior}.
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption[KernelSynth Mixture Selection]{Retrospective comparison of KernelSynth mixtures across all five
+real datasets. Lower relative MAE is better.}
+\label{tab:preliminary-selection}
+\begin{tabular}{lrr}\toprule
+Dataset & $p=0.25$ & $p=0.50$ \\\midrule
+Ibirapuera & 0.9565 & 0.9265 \\
+Bahia & 1.1503 & 1.1417 \\
+ETTh1 & 0.9839 & 0.9752 \\
+ETTh2 & 0.9495 & 0.9522 \\
+Weather & 0.9668 & 0.9645 \\
+\midrule
+Equal-weight geometric mean & 0.9987 & 0.9892 \\\bottomrule
+\end{tabular}
+\end{table}
+
+The same checkpoints were evaluated on three additional multivariate benchmarks: ETTh1 and ETTh2, with seven channels each
+\citep{zhou2021informer}, and Weather, whose 21 variables come from the Jena
+roof station \citep{wu2021autoformer,bgcjena2020weather}. Weather has more than
+three times the six channels seen in training. Origins lie on a daily grid
+inside each dataset's usual chronological test split (117, 117 and 70
+origins). The Weather records were averaged to hours so that every dataset
+uses the same 96-hour context, 96-hour horizon and 24-hour seasonal control;
+the scores are therefore not comparable with the 10-minute benchmark.
+Table~\ref{tab:benchmark-zero-shot} reports each dataset separately. Against
+Study~A LMC, trained with the same exposure, the selected $p=0.50$ checkpoint
+lowers the geometric mean of the per-channel MAE by 9.7\% on ETTh1, 8.4\% on
+ETTh2 and 7.3\% on Weather, with lower error in 7/7, 6/7 and 21/21 channels.
+The five-dataset comparison in Table~\ref{tab:preliminary-selection} supports retaining $p=0.50$ by a small margin. Under equal machine time, the Study~B checkpoint of the AST multiseries
+generator lowers the same summary relative to Study~B LMC by 3.9\% on ETTh1,
+2.0\% on ETTh2 and 4.6\% on Weather, with lower error in 5/7, 6/7 and 16/21
+channels. It is about 1\% worse than the Study~A checkpoint of the same
+generator, which received 34\% more updates. The Study~A arm with the equation head has a
+channel index with six trained positions, so it cannot read the seven ETTh or
+21 Weather channels as one group. In this exploratory evaluation, decided
+after the model refused the wider groups, every channel from the seventh on
+receives a zero index embedding and thus enters without an index, as in the
+unmodified Chronos-2. Under that rule the head arm changes the summary by
+$-0.1\%$, $+1.0\%$ and $+0.6\%$ relative to the same arm without the head
+in Study~A. In Study~B the changes are $-0.6\%$, $-0.6\%$ and $+0.8\%$.
+The original-corpus contrasts are close to zero on these benchmarks. Both head arms remain below the LMC arm of their study on all three
+datasets. There is one seed and no
+interval, and the two ETTh transformers share the same test period.
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption[Zero-Shot Forecasting on ETT and Weather]{Zero-shot MAE relative to the 24-hour seasonal naive on additional
+benchmark test splits, geometric mean over each dataset's channels; lower is
+better. In parentheses, channels better than the seasonal naive.
+$^{\dagger}$Channels beyond the sixth enter without a channel index.}
+\label{tab:benchmark-zero-shot}
+\begin{tabular}{lrrr}\toprule
+Model & ETTh1 (7 ch.) & ETTh2 (7 ch.) & Weather (21 ch.) \\\midrule
+Persistence & 1.3210 (1) & 1.0659 (0) & 1.0312 (13) \\
+A: LMC & 1.0801 (2) & 1.0398 (1) & 1.0408 (15) \\
+B: LMC & 1.0246 (4) & 0.9852 (4) & 1.0222 (14) \\
+Prelim.: OURS, $p=0.25$ & 0.9839 (5) & 0.9495 (6) & 0.9668 (16) \\
+A: OURS (prelim.\ $p=0.50$) & 0.9752 (5) & 0.9522 (6) & 0.9645 (18) \\
+A: OURS + aux. supervision$^{\dagger}$ & 0.9743 (5) & 0.9620 (6) & 0.9707 (16) \\
+B: OURS & 0.9846 (5) & 0.9656 (6) & 0.9753 (17) \\
+B: OURS + aux. supervision$^{\dagger}$ & 0.9792 (5) & 0.9597 (6) & 0.9832 (16) \\\midrule
+MAE change, A: OURS vs A: LMC & $-9.7\%$ & $-8.4\%$ & $-7.3\%$ \\
+MAE change, B: OURS vs B: LMC & $-3.9\%$ & $-2.0\%$ & $-4.6\%$ \\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Trajectory reuse and overfitting.}
+The two generators were compared as their recipes prescribe. LMC-Synth, as
+specified by its authors, materializes a finite bank and draws every training
+window from it: TimePFN generated 15,000 synthetic datasets of length 1,024
+with 160 channels, added independent-variate datasets amounting to about 25\%
+of them, and extracted roughly 1.5 million input--output pairs with a sliding
+window of 192 steps \citep{taga2025timepfn}.
+That is roughly 80 windows per synthetic dataset. Our adaptation kept this
+design with a bank of 19,998 independent and 15,000 correlated trajectories.
+The AST multiseries generator instead samples a new system for every window, so each
+of its 7,126,928 windows comes from a distinct trajectory.
+Table~\ref{tab:reuse-overfitting} sets this reuse against the synthetic
+validation of each run. In both LMC runs, the validation loss of the
+independent stage reaches its minimum early and then rises for the rest of the
+stage, by 12\% in Study~A and 4\% in Study~B, which stops earlier and reuses
+each trajectory less often. The preliminary runs of the AST multiseries generator
+keep improving until the end of the same stage. Synthetic validation is
+measured on each generator's own distribution, so it is not comparable across
+generators; the comparison here is only the shape of each curve.
+
+Under the same model and update budget, the OURS recipe yielded lower
+error than our adaptation of LMC-Synth: across the five
+real datasets, including the three additional benchmark datasets, the selected
+$p=0.50$ checkpoint lowered the per-channel geometric-mean MAE by 7\% to 10\%
+relative to Study~A LMC (Tables~\ref{tab:preliminary-wape-vs-lmc}
+and~\ref{tab:benchmark-zero-shot}). Trajectory reuse offers one possible explanation. Study~A supplied
+about 204 windows per LMC trajectory, compared with roughly 80 in the
+original TimePFN recipe. Study~B reduced reuse to about 137. Testing this
+explanation requires varying reuse while holding the dynamics fixed.
+The time-matched Study~B arm of the AST multiseries
+generator showed the same direction of change: in the same ten
+hours on the same machine it completed 10\% more updates than LMC, waited
+for data 0.64\% of the time instead of 11.84\%, and lowered the MAE summary
+on all five datasets, by 2.0\% to 4.6\%. These results remain exploratory,
+with one seed per run; the paired temporal-block intervals of the
+prespecified contrasts have not yet been computed.
+
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption[Trajectory Reuse and Validation Loss]{Trajectory reuse and the synthetic validation loss of the independent
+stage. Reuse is windows per distinct source trajectory. The rise is the
+relative increase from the minimum to the last validation of the stage.
+Losses are on each generator's own data and are not comparable across rows
+of different generators.}
+\label{tab:reuse-overfitting}
+\begin{tabular}{lrrrrr}\toprule
+Run & Distinct trajectories & Reuse & Minimum (update) & Last (update) & Rise \\\midrule
+TimePFN, original recipe & $\approx$18,750 & $\approx$80 & -- & -- & -- \\
+A: LMC & 34,998 & 203.6 & 6.193 (107,500) & 6.941 (346,996) & 12.1\% \\
+B: LMC & 34,998 & 137.2 & 6.063 (125,000) & 6.319 (241,898) & 4.2\% \\
+Prelim.: OURS, $p=0.25$ & 7,126,928 & 1.0 & 7.887 (335,000) & 7.891 (346,996) & 0.1\% \\
+Prelim.: OURS, $p=0.50$ & 7,126,928 & 1.0 & 7.115 (317,500) & 7.124 (346,996) & 0.1\% \\
+B: OURS & 5,303,008 & 1.0 & 7.109 (242,500) & 7.118 (258,109) & 0.1\% \\\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:foundation-prior-contrasts} reports point estimates of the
+prespecified contrasts. Each entry divides the numerator model's dataset-level
+relative-MAE summary by that of its control. Values below one favor the
+numerator. Paired temporal-block intervals have not been calculated, so
+these ratios do not establish statistical significance.
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption[Forecasting Contrast Ratios]{Per-dataset contrast ratios calculated from the reported relative-MAE
+summaries, rounded to four decimals. Uncertainty intervals are unavailable. The
+complete-pipeline generator contrast and the equation-head contrast are
+principal; the others are secondary.}
+\label{tab:foundation-prior-contrasts}
+\begin{tabular}{lllcc}\toprule
+Contrast & Study & Role & Ibirapuera & Bahia \\\midrule
+OURS / LMC & B & principal & 0.9770 & 0.9770 \\
+OURS + aux. supervision / OURS & B & principal & 1.0142 & 0.9840 \\
+OURS / LMC & A & secondary & 0.9106 & 0.9215 \\
+OURS + aux. supervision / OURS & A & secondary & 0.9913 & 0.9916 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The equation head is assessed on disjoint synthetic data, separately from
+real-data forecasting. Because a
+head-bearing backbone receives a channel index, its real-data forecasts are
+also repeated under several channel permutations: the supplied order and
+eight random permutations fixed before the results were
+seen. For the Study~A head arm, the last correlated validation (update
+445,000) gives the diagnostics below, and the score moves by at most 0.08\%
+across the nine orders (0.13\% for the Study~B head arm, whose diagnostics come from update 305,000); the arm without a channel index, evaluated the same
+way as a control, varies only by numerical rounding.
+
+
+
+
+
+\paragraph{Generator and auxiliary-loss ablations.}
+We defined two additional Study~A auxiliary arms after inspecting the
+synthetic diagnostics. The balanced arm retained the original corpus and
+scheduled the skeleton-loss weight from 345.6 to 34.56. The low-noise arm,
+labelled \emph{Heaps 90\%, $\sigma\div20$}, used the same schedule but
+assigned self-dependent channels to Heaps with probability 0.9 and Jacobian
+contraction with probability 0.1. It also reduced the innovation standard
+deviation from $U(0.01,0.1)$ to $U(0.0005,0.005)$. A control without the
+head or channel index used the same new corpus of 7,126,928 windows.
+These contrasts are exploratory because their configurations followed the
+earlier results.
+
+Validation curves are reported on each run's own corpus in
+Figure~\ref{fig:head-losses-all-runs}; final Study~A checkpoints were also
+evaluated on both corpora in Figure~\ref{fig:head-losses-cross}. Each head
+achieved its highest skeleton cosine on its own generator, while the
+innovation-scale head transferred poorly between generators. On fresh
+systems, top-1 retrieval among 3,568--4,174 distinct skeletons reached at
+most 6.9\%, increasing to 8.9\% for channels whose innovation scale was
+less than half the context scale (Table~\ref{tab:head-variants}).
+
+At matched exposure, the low-noise auxiliary arm had the lowest dataset-level
+error among the evaluated Study~A arms. Relative to the balanced head on
+the original generator, error fell by 0.1--5.1\%; relative to the original
+recipe without a head, it fell by 0.1--6.7\%. The low-noise control without
+a head reduced error relative to the original control by 4.1\% on Ibirapuera
+and Weather and 1.3\% on ETTh2, but increased it by 0.3--0.8\% on Bahia
+and ETTh1. Thus changing the generator accounted for substantial gains on
+some datasets without auxiliary supervision.
+
+Within the low-noise corpus, adding the head and channel index reduced
+error on all five datasets by 0.1\% (Weather) to 2.7\% (Ibirapuera).
+Only 7 of Weather's 21 channels improved, however, and the control without
+the head performed better when evaluation was restricted to the first six
+channels. Synthetic forecast losses were similar: 4.982 without the head
+and 4.987 with it. The all-channel forecasting contrasts with LMC-Synth are
+reported in Table~\ref{tab:low-noise-forecast-contrast}.
+
+\paragraph{Low-noise prior under a time budget.}
+The balanced head was also evaluated in Study~B on both generators. On the
+low-noise generator, it completed 298,729 updates in ten hours and spent
+9.7\% of the clock waiting for batches, compared with 9.2\% on the
+original generator. Relative to the balanced head on the original generator,
+error fell by 6.4\% on Ibirapuera, 0.7\% on ETTh1, and 2.8\% on ETTh2,
+but rose by 3.0\% on Bahia. Weather error fell by 5.8\% over all channels
+and rose by 0.3\% over the first six. The all-channel gain was therefore
+associated with the wider evaluation, which assigns zero index embeddings
+to channels beyond the sixth. Top-1 skeleton retrieval on the low-noise
+generator was 5.8\%.
+
+The corresponding control without the head completed 335,878 updates with
+0.66\% batch wait. Compared with the original generator without a head,
+it reduced error on all five datasets: 3.6\% on Ibirapuera, 1.9\% on Bahia,
+0.8\% on ETTh1, 2.9\% on ETTh2, and 3.8\% on Weather. Restricting the
+three additional benchmarks to six channels gave reductions of 0.4\%,
+3.5\%, and 0.1\%, respectively.
+
+Compared with the low-noise auxiliary arm, this control had 3.2\% higher
+error on Ibirapuera, 2.3\% higher error on Weather over all channels, and
+1.5\% lower error on Bahia. Differences on ETTh1 and ETTh2 were within
+0.5\%. With six channels, differences on all three additional benchmarks
+were within 1.0\%. The auxiliary arm completed 11\% fewer updates because
+teacher targets were computed serially, so these contrasts include both
+auxiliary supervision and the resulting exposure difference.
+
+\paragraph{Equation Embeddings and Decoding Limits}
+The head's embeddings vary across real forecast windows, but this variation
+can reflect level, seasonality, or noise rather than a change in mechanism.
+The existing equation decoder also fails on the synthetic controls when
+provided only the true teacher root instead of its full per-node memory.
+Consequently, decoding predicted roots with that decoder cannot establish
+successful equation identification. The window-level embedding diagnostics
+and decoder controls are detailed in
+Appendix~\ref{app:embedding-diagnostics}.
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{3.5pt}
+\caption[Study A: Auxiliary-Supervision Variants]{Exploratory auxiliary-supervision variants in Study~A. Relative MAE as in
+Tables~\ref{tab:lmc-dataset-relative-mae} and~\ref{tab:benchmark-zero-shot}, with the index of channels beyond
+the sixth set to zero; retrieval is top-1 identification of the generating
+skeleton by the head on 4,760 fresh AST channels from the original and from the
+new generator (Heaps~90\%, $\sigma\div20$). Rows with auxiliary supervision also have the
+channel index; rows without auxiliary supervision use the unmodified Chronos-2.}
+\label{tab:head-variants}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llccccccc}\toprule
+ & & \multicolumn{2}{c}{Top-1 retrieval} & \multicolumn{5}{c}{Relative MAE} \\
+Generator & \shortstack{Auxiliary\\supervision} & orig. & new & Ibirapuera & Bahia & ETTh1 & ETTh2 & Weather \\\midrule
+OURS, original & none & -- & -- & 0.9265 & 1.1417 & 0.9752 & 0.9522 & 0.9645 \\
+OURS, original & weight 1 & 0.8\% & 1.8\% & 0.9184 & 1.1321 & 0.9743 & 0.9620 & 0.9707 \\
+OURS, original & balanced & 2.3\% & 4.0\% & 0.9111 & 1.1293 & 0.9764 & 0.9670 & 0.9745 \\
+OURS, low noise & balanced & 2.0\% & 6.9\% & 0.8645 & 1.1278 & 0.9742 & 0.9259 & 0.9243 \\
+OURS, low noise & none & -- & -- & 0.8882 & 1.1510 & 0.9778 & 0.9402 & 0.9252 \\\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{../english/figures/generated/head_losses_all_runs.pdf}
+\caption[Studies A and B: Synthetic Validation]{Synthetic validation in Studies~A and~B, including the low-noise
+auxiliary runs and their no-head controls. Each run uses its own fixed
+validation corpus (64 examples per point); controls appear only in the
+forecast-loss panels. Dashed curves use Heaps~90\% and reduced noise.
+Dotted lines mark the same change in every run: the end of the first
+optimizer phase and the start of the second learning-rate cycle. All runs use
+our generator, so the data distribution does not change there. In Study~A the
+phases are fixed by update count, so the change occurs at update 346,996 in all
+four runs. In Study~B they are fixed by wall time (77.9\% of the ten-hour
+budget), so the change occurs at updates 237,599 (weight~1), 237,658
+(balanced), 232,341 (balanced, Heaps~90\%) and 261,758 (no head).}
+\label{fig:head-losses-all-runs}
+\end{figure}
+
+
+
+\begin{table}[H]
+\centering\small
+\caption[Study A: Low-Noise Forecasting]{Exploratory Study~A forecast results for the low-noise generator,
+without and with balanced auxiliary supervision (the auxiliary arm also has the
+channel index). All arms consumed 7,126,928 windows; the two low-noise arms
+used the same corpus. The MAE change relative to LMC-Synth is the geometric
+mean of per-channel MAE ratios.}
+\label{tab:low-noise-forecast-contrast}
+\begin{tabular}{lr|rr|rr}\toprule
+ & LMC-Synth & \multicolumn{2}{c}{\shortstack{OURS, low noise\\no aux. supervision}} & \multicolumn{2}{c}{\shortstack{OURS, low noise\\+ aux. supervision}} \\
+Dataset & rel.\ MAE & rel.\ MAE & change & rel.\ MAE & change \\\midrule
+Ibirapuera & 1.0175 & 0.8882 & $-12.7\%$ & 0.8645 & $-15.0\%$ \\
+Bahia & 1.2390 & 1.1510 & $-7.1\%$ & 1.1278 & $-9.0\%$ \\
+ETTh1 & 1.0801 & 0.9778 & $-9.5\%$ & 0.9742 & $-9.8\%$ \\
+ETTh2 & 1.0398 & 0.9402 & $-9.6\%$ & 0.9259 & $-11.0\%$ \\
+Weather & 1.0408 & 0.9252 & $-11.1\%$ & 0.9243 & $-11.2\%$ \\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]\centering\small
+\caption[Study B: Low-Noise Forecasting]{Exploratory Study~B relative MAE under a ten-hour budget.
+Auxiliary arms also use channel indexing; channels beyond the sixth receive
+zero index embeddings. All available channels are evaluated.}
+\label{tab:low-noise-time-contrast}
+\begin{tabular}{lrrr}\toprule
+Dataset & \shortstack{OURS, original\\no aux. supervision} & \shortstack{OURS, low noise\\no aux. supervision} & \shortstack{OURS, low noise\\+ aux. supervision} \\\midrule
+Ibirapuera & 0.9364 & 0.9025 & 0.8744 \\
+Bahia & 1.1529 & 1.1315 & 1.1487 \\
+ETTh1 & 0.9846 & 0.977 & 0.972 \\
+ETTh2 & 0.9656 & 0.938 & 0.938 \\
+Weather & 0.9753 & 0.938 & 0.917 \\
+\bottomrule
+\end{tabular}
+\end{table}
+Table~\ref{tab:low-noise-time-contrast} shows that the low-noise control improves on the original generator without auxiliary
+supervision across these datasets. Within the low-noise generator, the
+auxiliary configuration has lower error on Ibirapuera and Weather but higher
+error on Bahia; ETTh1 and ETTh2 are close. This mixed pattern is the
+machine-time counterpart of the small matched-exposure gains. The entries
+retain the precision available in the experiment summaries; the percentage
+contrasts in the text use the recorded per-channel error ratios.
+
+\paragraph{Scope of the comparisons.}
+Each training arm used one seed, and paired temporal-block intervals remain
+pending. Daily forecast windows overlap, so the number of origins exceeds
+the number of independent trials. The 2019 data also informed exploratory
+development choices, including revisions to DLinear's training protocol;
+its final weights were nevertheless selected on 2018 validation data.
+These conditions limit independent confirmation of the observed gains.
+
+The historical LMC checkpoints used a different cache state and step-indexed
+OneCycle schedule. They provide context but do not replace the new time-matched
+control. The new Study~B records specify the cold cache, ten-hour budget,
+scheduler, and checkpoint rule used by the paired generator runs. Rising
+synthetic-validation loss alongside decreasing training loss is consistent
+with overfitting during the independent stage, but does not quantify its
+contribution to real-data error. Isolating reuse, dynamics, and auxiliary
+supervision requires further controlled ablations.
+
+\endgroup
+
+\section{Explanation-Evaluation Protocol and Mediation}\label{app:post-hoc-details}
+
+
+We evaluate forecast explanations against the direct inputs of known
+generating equations. Equations and coefficients are fixed before trajectory
+generation, defining the set of direct parents for each target. A parent is
+a lag in the univariate case and a channel--lag pair in
+the multivariate case. The experiments record the equations, seeds, generator settings, and model revision.
+
+\subsubsection{Forecast and evaluation protocol}
+
+For each equation or system, we generate eight trajectories with independent
+Gaussian innovations and evaluate six windows per trajectory. Each window
+contains 128 observations. We use the frozen Amazon Chronos-2 checkpoint
+\citep{ansari2025chronos2} to forecast the one-step-ahead median for one target
+channel. We compare the gradient of that forecast with respect to each
+observed input and the same gradient multiplied by the input value. The
+first score measures sensitivity to a small input change. The second also
+weights that sensitivity by the observed value. We compute both on the
+original input scale. In each scenario, we check the differentiable
+forecast against the official pipeline and check selected derivatives by
+finite differences.
+
+If the equation has $k$ direct parents, we rank the inputs by absolute
+attribution and count how many of those parents appear in the top $k$.
+For example, if two of seven ranked inputs match the equation, the count
+is two and recall at seven is $2/7$. Ties at the cutoff receive the expected
+number of hits under uniform tie breaking. We average the count over windows
+within each trajectory and then over trajectories. In the multivariate case,
+an attribution must identify both the correct channel and the correct lag.
+
+\subsubsection{Recovery of direct dependencies}
+
+The first two experiments use fixed linear equations chosen to keep propagated
+effects below the direct effects. Table~\ref{tab:post-hoc-top-k} reports their
+average counts. Plain gradients recovered more direct parents in all four
+scenarios, ranging from 0.1250 of two parents to 3.0625 of seven.
+These measurements describe the agreement between the Chronos-2 explanations
+and the specified generator equations. An explanation can reflect the
+forecast's sensitivity accurately while disagreeing with the generator.
+
+The recovery counts are reported in Table~\ref{tab:post-hoc-top-k}.
+
+\subsubsection{Direct and mediated effects}
+
+A third experiment varies mediation in a three-channel system,
+\begin{align*}
+A_t &= \varepsilon_t^A, \\
+B_t &= b A_{t-1} + \varepsilon_t^B, \\
+Y_t &= 0.8 B_{t-1} + d A_{t-2} + \varepsilon_t^Y.
+\end{align*}
+Increasing $A_{t-2}$ by one yields a controlled direct effect of $d$ when
+$B_{t-1}$ is held fixed. With the innovations held fixed and the mediator
+allowed to respond, the effect on $Y_t$ is $d+0.8b$. The experiment uses
+$(b,d)=(0.05,0.05)$, $(0.8,0.05)$, and $(0.8,0)$. In the final case,
+$A_{t-2}$ has an effect of $0.64$ through $B_{t-1}$ and receives no credit
+under the direct-parent reference, even if an explanation highlights it.
+
+The direct-parent score excludes influence transmitted through intermediate
+states, which motivates controlling propagation in the recovery scenarios.
+A complementary reference could be obtained by intervening in the known
+generator and allowing descendants to respond. The specified intervention
+and forecast horizon would determine the propagated effect under evaluation.

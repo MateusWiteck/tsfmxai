@@ -10,6 +10,11 @@ The symbol $t$ labels the observation being generated. Each update computes
 its value from the available lag history and the mechanism's fixed parameters.
 
 \begin{table}[H]
+\caption[Expression Vocabulary]{Selected expression vocabulary. Parameters and lagged observations
+are leaves, addition and multiplication have two children, and $\tanh$ has
+one child. The source index $j$ selects the observed series.}
+\label{tab:generator-vocabulary}
+
 \centering\small
 \begin{tabular}{@{}
 >{\raggedright\arraybackslash}p{0.20\linewidth}
@@ -30,10 +35,7 @@ Hyperbolic tangent & $\operatorname{TANH}(e)$ &
 Nonlinear; output in $(-1,1)$ and derivative magnitude $\leq1$. \\
 \bottomrule
 \end{tabular}
-\caption{Selected expression vocabulary. Parameters and lagged observations
-are leaves, addition and multiplication have two children, and $\tanh$ has
-one child. The source index $j$ selects the observed series.}
-\label{tab:generator-vocabulary}
+
 \end{table}
 
 \paragraph{Abstract Syntax Trees and Parameter Binding}
@@ -63,18 +65,8 @@ Negative coefficients express subtraction, and repeated lag factors express
 powers such as $x_{0,t-1}^2$. One output tree is retained per target series;
 its lag leaves can refer to itself or another series in the system.
 
-\subparagraph{Temporal evolution through recurrence.}
-Growth can arise from repeated updates of the state. For the deterministic
-example
-\begin{equation}
- x_t=x_{t-1}+7,\qquad t\geq1,
- \label{eq:generator-recurrent-trend}
-\end{equation}
-each update adds seven to the previous value. Starting from $x_0$, the
-sequence is $x_0,x_0+7,x_0+14,\ldots$. Thus a trend can be represented using
-only a lag leaf, a constant, and addition. This example has lag derivative
-equal to one: the strict contraction conditions select a narrower set of mechanisms.
-The shared vocabulary describes expressions; each generation family adds
+Repeated addition of a constant to a lagged observation can produce a trend.
+The vocabulary therefore permits growth, while each generation family imposes
 its own admissibility conditions.
 
 \subparagraph{Innovations, initialization, and method-specific subsets.}
@@ -82,7 +74,7 @@ The AST represents the deterministic part of the recurrence. The executor
 adds the innovation $\varepsilon_{k,t}$ according to the selected noise law,
 and the initial history supplies the observations required by the lags.
 These choices are recorded alongside the expression. The original sampler
-and bounded-domain constructor use sums and products. The Shao--Wu
+and Jacobian constructor use sums and products. The Shao--Wu
 construction wraps lag leaves in
 $\tanh$ within nonlinear products, or applies $\tanh$ once after each
 complete product, according to the selected mode. The first choice checks
@@ -90,93 +82,3 @@ global moment contraction; the second checks a uniform amplitude moment
 bound. Heaps expresses its linear VAR coefficients
 using parameters, lag leaves, sums, and products between coefficients and
 observations.
-
-\subparagraph{Alignment with the current implementation.}
-The corresponding node classes and bindings are defined in
-\path{src/tsfmxai/representations/expression.py}. The base sampler uses
-parameters, lags, addition, and multiplication. Specialized constructors can
-also introduce $\tanh$.
-
-\subparagraph{Size of the encoder input.}
-The Transformer encoder that maps an AST to its canonical form reads the tree
-as a prefix sequence in which every node (a binary operator, a coefficient, a
-lag leaf, or a $\tanh$) is one token, and each position in the sequence has its
-own learned position embedding. The hyperparameter \texttt{max\_nodes} is the
-size of that table: it is the \emph{largest number of nodes an input tree may
-have}, and a longer tree cannot be encoded. A sampled tree with $K$ binary
-operations has $2K+1$ nodes. Shao--Wu wraps each of its at most $K+1$ lag leaves
-that enter a product in a $\tanh$ and multiplies the equation by its gain scale,
-which adds two nodes, so a Shao--Wu equation has at most $3K+4$ nodes. Jacobian
-multiplies a tree by its contraction scale, giving at most $2K+3$ nodes. A Heaps
-autoregression with $p$ lags has $4p+1$ nodes. With $K=6$ operations and
-$p\le16$ lags, the largest equations have 22, 15, and 65 nodes respectively, hence
-\texttt{max\_nodes}${}=65$ in
-\path{configs/canonicalization_six_series_mixed.json}. The codec has
-$2SL+5$ symbols for $L$ lags and $S$ source series (197 for $L=16$, $S=6$). The
-model is defined in
-\path{src/tsfmxai/symbolic_regression/canonical_models.py}.
-
-\subparagraph{Six-series teacher.}
-The teacher is trained on a mixed corpus of $3\times10^7$ equations
-(\path{configs/canonicalization_six_series_mixed.json}). Half are equations
-that the forecasting generator executes: each sampled six-channel system
-(\texttt{sample\_multiseries\_system}) contributes all six of its channels,
-each encoded with its treatment (Shao--Wu, Jacobian or Heaps), so equations
-reference the six channels by absolute index, as the equation head requires.
-The generator settings match the forecasting arm: one to six operators, lags
-1--16, degree at most four, sampled parameter magnitudes between 0.05 and 1,
-random topology with at most two external sources, and the dependency-driven
-treatment rule. These rows supply the node positions up to
-\texttt{max\_nodes} and the parameter values that the treatments produce, such
-as small gain and contraction scales and Heaps coefficients outside the
-sampled range. The other half are trees from the combinatorial sampler with
-the same codec, $\tanh$ protection with probability 0.5, and an operator
-count drawn uniformly from one to six; drawing trees uniformly over all
-structures would give six operators to 99.8\% of them. Data generation stops
-with an error if an equation exceeds \texttt{max\_nodes} or its canonical
-target exceeds the decoding length. The corpus is split by canonical skeleton
-into training, validation and test partitions (70/10/20), and validation and
-test keep one row per skeleton. The epoch is selected on validation rows drawn
-uniformly over the whole mixed validation split. Two variants are trained, as
-in the earlier release: skeleton-only and joint, which also predicts one
-coefficient per term. The equation head uses the skeleton-only encoder and
-fails, rather than dropping the target, on an equation longer than the
-teacher accepts. The test split measures recovery of skeletons not seen in
-training; it does not establish coverage of every skeleton the generator can
-produce, since the training sample is finite.
-
-The earlier six-series release, trained on $3\times10^7$ trees from the
-combinatorial sampler with $\tanh$ protection, quantifies what coefficient
-prediction adds. On its 5,998,787 held-out test skeletons, the skeleton-only
-variant recovered the exact canonical skeleton for 97.9\% of equations (term
-F1 0.994). The joint variant, which also predicts one coefficient per term,
-recovered the skeleton for 97.3\%, but the skeleton together with every
-coefficient within 0.01 (absolute or relative, whichever is larger) for only 7.6\%;
-its mean absolute coefficient error on matched terms was 0.024. The equation head
-therefore uses skeleton-only targets; the joint variant is trained again on
-the mixed corpus to check this conclusion on the generator's equations. The
-record is \path{experiments/canonicalization/07_train_30m_six_series.ipynb}.
-
-Table~\ref{tab:six-series-teacher} will report both variants of the teacher
-trained on the mixed corpus, on the skeleton-disjoint test split, by source:
-the three treatments of the forecasting generator and the combinatorial trees
-with and without $\tanh$ protection.
-
-\begin{table}[htbp]\centering\small
-\caption{Six-series teacher on the skeleton-disjoint test split of the
-mixed corpus, by source. Skeleton-only variant: exact canonical-skeleton
-recovery and term F1. Joint variant: exact skeleton, and exact skeleton with
-every coefficient within 0.01.}
-\label{tab:six-series-teacher}
-\begin{tabular}{lrrrrr}\toprule
- & & \multicolumn{2}{c}{Skeleton-only} & \multicolumn{2}{c}{Joint} \\
-\cmidrule(lr){3-4}\cmidrule(lr){5-6}
-Source & Test equations & Exact (\%) & Term F1 & Exact (\%) & With coef. (\%) \\\midrule
-Shao--Wu & \pending & \pending & \pending & \pending & \pending \\
-Jacobian & \pending & \pending & \pending & \pending & \pending \\
-Heaps & \pending & \pending & \pending & \pending & \pending \\
-Trees, raw & \pending & \pending & \pending & \pending & \pending \\
-Trees, $\tanh$ & \pending & \pending & \pending & \pending & \pending \\
-All & \pending & \pending & \pending & \pending & \pending \\\bottomrule
-\end{tabular}
-\end{table}

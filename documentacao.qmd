@@ -1,6 +1,6 @@
 ---
 title: Documentação
-subtitle: Geração multissérie para treinamento e equation heads
+subtitle: Treinamento de foundation models e avaliação de explicabilidade
 sidebar: false
 toc: true
 toc-depth: 2
@@ -10,13 +10,41 @@ code-copy: true
 
 [Read this documentation in English](documentation.qmd)
 
-Gere sistemas com dependências entre canais, simule trajetórias e receba batches
-com alvos de previsão, skeletons canônicos e parâmetros do ruído. Os exemplos
-abaixo usam a API implementada em `tsfmxai` e podem ser executados em sequência.
-Os blocos são exibidos sem executar simulações durante a publicação do site.
+Use o TSFMXAI para [treinar um foundation model](#treinar-foundation-model) ou [avaliar métodos de explicabilidade](#avaliar-explicabilidade) com séries sintéticas de mecanismo conhecido.
+
+## Treinar um foundation model {#treinar-foundation-model}
+
+### Pré-treinar o Chronos-2 com dados sintéticos
+
+O pipeline de referência inicializa o Chronos-2 com pesos aleatórios e treina
+em janelas sintéticas. O exemplo abaixo usa o gerador do projeto (`--arm own`)
+com geração durante o treino e orçamento de tempo (Estudo B). Rode na raiz
+do repositório com Python 3.11 e uma GPU CUDA. A configuração de exemplo fixa
+a seed e define contexto e horizonte, número de canais e orçamento de 10 horas.
+
+```bash
+python -m pip install -e ".[learning]"
+python -m pip install chronos-forecasting
+python scripts/run_prior_baseline.py train --config configs/experiments/prior_baseline_example.json --arm own --study time --output outputs/prior_baseline/own_study_b --device cuda
+```
+
+Para treinar com um corpus preparado previamente (Estudo A), rode `prepare`
+com a mesma configuração e `--arm own --corpus CAMINHO`. Depois, use
+`train --study controlled` com o mesmo `--corpus`. Para supervisionar também
+a *equation head*, use uma configuração com índice de canal, como
+`configs/experiments/prior_baseline_frozen_head.json`, e passe
+`--equation-head --teacher-source CAMINHO_DO_TEACHER` tanto ao preparar o corpus
+quanto ao treinar. Os notebooks dos estudos estão no [índice de experimentos](index.qmd).
+
+### Gerar batches para outro modelo
+
+A API abaixo permite trocar o modelo e manter o gerador. Use `batch.context`
+como entrada, `batch.future` como alvo de previsão e as máscaras para excluir
+o preenchimento. Os campos da *equation head* ficam disponíveis para perdas
+auxiliares.
 
 ::: {.callout-note}
-## Escopo atual
+### Escopo atual
 
 Tratamentos por canal: **AST original** e **Shao–Wu por fatores**. Heaps e
 contração em domínio limitado ainda não têm adaptação nesta API e são rejeitados
@@ -25,7 +53,7 @@ Os lags, graus e demais números dos exemplos são ilustrativos; o experimento d
 coverage deve definir a configuração de referência.
 :::
 
-## Escolha a função
+### Escolha a função
 
 | Função | Quando usar | Retorno |
 |---|---|---|
@@ -40,7 +68,7 @@ em `tsfmxai.datasets`. Execute os exemplos em um ambiente com o projeto instalad
 python -m pip install -e .
 ```
 
-## 1. Configurar o sorteio
+### 1. Configurar o sorteio
 
 ```python
 from dataclasses import replace
@@ -97,7 +125,7 @@ O número de séries da AST é controlado pela amostragem de canais; o campo
 `ast_config.num_series` é substituído internamente. `allow_no_lags` controla
 `require_lag`. O peso próprio não obriga a equação a usar seu passado.
 
-### Dependências disponíveis
+#### Dependências disponíveis
 
 | Categoria | Fontes externas que podem ser usadas |
 |---|---|
@@ -112,7 +140,7 @@ na aleatória, a quantidade de fontes externas é sorteada uniformemente entre z
 e o máximo aplicável. Na cadeia ligada, o predecessor fica disponível se o limite
 de fontes externas for positivo.
 
-## 2. Sortear e inspecionar um sistema
+### 2. Sortear e inspecionar um sistema
 
 ```python
 system = sample_multiseries_system(config, seed=42)
@@ -134,7 +162,7 @@ for channel, equation in enumerate(system.equations):
 contém as expressões executadas. O skeleton é calculado após o tratamento.
 `treatment_scales` informa as reescalas aplicadas. `joint_certificate` é `None`.
 
-## 3. Construir um sistema explícito
+### 3. Construir um sistema explícito
 
 Este exemplo usa memória própria no primeiro canal e uma dependência do primeiro
 para o segundo. Cada canal recebe seu próprio ruído; o builder explícito também
@@ -183,7 +211,7 @@ O sorteador automático usa gaussianas independentes por canal e instante;
 `NoiseConfig` atualmente suporta `std_sampling="uniform"` e
 `family_policy="by_treatment"`.
 
-## 4. Escolher a inicialização
+### 4. Escolher a inicialização
 
 `HistorySpec` reutiliza as estratégias dos experimentos de inicialização. Não há
 burn-in implícito. O histórico é separado dos passos gerados e não entra nas janelas.
@@ -210,9 +238,9 @@ O prefixo de cosseno precisa cobrir todos os lags requeridos; não é esticado n
 preenchido. Inicialização estacionária conjunta não está disponível para esses
 sistemas mistos.
 
-## 5. Gerar batches para treinamento
+### 5. Gerar batches para treinamento
 
-### A partir de probabilidades
+#### A partir de probabilidades
 
 ```python
 training = TrainingFormat(
@@ -247,7 +275,7 @@ O iterador é consumido uma única vez. Crie outro com a mesma configuração e 
 para reproduzir a geração. `generated_steps` deve comportar contexto + horizonte.
 O último batch pode ter menos exemplos que `batch_size`.
 
-### A partir de sistemas já construídos
+#### A partir de sistemas já construídos
 
 ```python
 explicit_stream = generate_training_batches(
@@ -262,7 +290,7 @@ first_batch = next(explicit_stream)
 
 Forneça **`config` + `num_systems` ou `systems`**. Não combine os dois modos.
 
-### Formatos alternativos
+#### Formatos alternativos
 
 ```python
 scale_only = replace(training, noise_target="scale")
@@ -278,7 +306,7 @@ alternative_stream = generate_training_batches(
 alternative_batch = next(alternative_stream)
 ```
 
-## 6. Ler os alvos da equation head
+### 6. Ler os alvos da equation head
 
 | Campo | Conteúdo |
 |---|---|
@@ -314,7 +342,7 @@ uma arquitetura. Para PyTorch, use `torch.from_numpy(batch.context)` em um ambie
 com PyTorch instalado e adapte a chamada ao modelo. Qualquer normalização adicional
 precisa preservar a interpretação dos targets nas unidades originais.
 
-## 7. Controlar o currículo
+### 7. Controlar o currículo
 
 ```python
 stage_1 = replace(config, channel_count_probs={1: 1.0})
@@ -335,7 +363,7 @@ A rotina de treinamento decide quando mudar de etapa. Também é possível usar
 Para avaliar generalização a mecanismos novos, mantenha todas as trajetórias e
 janelas de um sistema no mesmo split. A API não cria splits automaticamente.
 
-## 8. Falhas e reprodução
+### 8. Falhas e reprodução
 
 Não existe corte de magnitude. Valores finitos grandes são aceitos. A simulação
 usa `float64`; a conversão para o dtype final também é verificada. `NaN`, infinito
@@ -357,14 +385,14 @@ contadas. Erros de configuração são reportados diretamente.
 Os metadados são objetos Python em memória. A função não salva um corpus nem
 gera um manifesto em disco automaticamente.
 
-## Referência completa dos parâmetros
+### Referência completa dos parâmetros
 
 As tabelas abaixo descrevem a implementação atual. “Obrigatório” significa que
 não há valor padrão. Números reais devem ser finitos; `NaN` e infinitos não são
 valores válidos para escalas e probabilidades. Contagens usam inteiros Python,
 não booleanos. Valores padrão da biblioteca não substituem a seleção por coverage.
 
-### `MultiseriesConfig`
+#### `MultiseriesConfig`
 
 | Parâmetro | Valores aceitos | Padrão |
 |---|---|---|
@@ -382,7 +410,7 @@ não booleanos. Valores padrão da biblioteca não substituem a seleção por co
 As somas são verificadas com `numpy.isclose` e normalizadas no sorteio. Pode omitir
 categorias ou atribuir probabilidade zero; chaves desconhecidas são rejeitadas.
 
-### `CombinatorialTreeConfig`
+#### `CombinatorialTreeConfig`
 
 | Parâmetro | Valores aceitos | Padrão |
 |---|---|---|
@@ -402,7 +430,7 @@ Magnitudes são sorteadas no intervalo indicado, com sinal positivo ou negativo.
 `allow_no_lags=True`. Não há um teto numérico fixo para operadores ou grau, mas
 valores grandes podem tornar a contagem combinatorial e a expansão muito caras.
 
-### Ruído e tratamento explícito
+#### Ruído e tratamento explícito
 
 | Objeto e parâmetro | Valores aceitos | Padrão |
 |---|---|---|
@@ -420,7 +448,7 @@ inovações. Para solicitar inovações uniformes, use `InnovationSpec` no build
 Os parâmetros de ganho são validados mesmo em `TreatmentSpec("original")`,
 embora não alterem essa equação.
 
-### `HistorySpec`
+#### `HistorySpec`
 
 | Parâmetro | Valores aceitos | Padrão |
 |---|---|---|
@@ -437,7 +465,7 @@ O cosseno é `offset + amplitude*cos(2*pi*k/period)`. A uniforme usa
 com `offset`; a amplitude não os modifica. Período e fração não são usados fora
 do cosseno. Nada é executado e descartado para produzir esse histórico.
 
-### `TrajectoryConfig`
+#### `TrajectoryConfig`
 
 | Parâmetro | Valores aceitos | Padrão |
 |---|---|---|
@@ -448,7 +476,7 @@ do cosseno. Nada é executado e descartado para produzir esse histórico.
 Não existe parâmetro de magnitude máxima nesta configuração. Falhas de finitude
 são verificadas tanto na simulação como no dtype de saída.
 
-### `TrainingFormat`
+#### `TrainingFormat`
 
 | Parâmetro | Valores aceitos | Padrão |
 |---|---|---|
@@ -463,7 +491,7 @@ são verificadas tanto na simulação como no dtype de saída.
 `stride` pode ser menor que a largura da janela (sobreposição) ou maior (lacunas).
 Janelas incompletas são omitidas. O último batch pode ser menor que `batch_size`.
 
-### Argumentos das funções
+#### Argumentos das funções
 
 | Função / argumento | Valores aceitos e padrão |
 |---|---|
@@ -484,3 +512,74 @@ Janelas incompletas são omitidas. O último batch pode ser menor que `batch_siz
 No builder, todas as referências da AST devem estar em `allowed_sources`. Os
 valores das probabilidades não são argumentos do builder: ele recebe decisões
 já tomadas. Todos os argumentos do builder e do gerador de batches são nomeados.
+
+## Avaliar métodos de explicabilidade em séries temporais {#avaliar-explicabilidade}
+
+Use as mesmas dependências conhecidas para comparar explicações da mesma
+previsão. No exemplo, o alvo é a mediana de um passo à frente do terceiro
+canal do Chronos-2 congelado. A equação desse canal tem dois pais diretos:
+o primeiro canal no lag 1 e o segundo no lag 4. A máscara segue o formato
+`[canal, tempo]` do contexto, com a observação mais recente na coluna `-1`.
+Instale as mesmas dependências do guia de treinamento.
+
+```python
+from functools import partial
+
+import numpy as np
+import torch
+from chronos import Chronos2Pipeline
+
+from tsfmxai.explainability.forecast_gradients import (
+    chronos_median, input_attributions, support_scores,
+)
+from tsfmxai.generators.trajectory import generate_multivariate_trajectory
+from tsfmxai.representations.expression import Add, Lag, MechanismBinding, Multiply, Parameter
+
+expressions = (
+    Parameter("zero"),
+    Parameter("zero"),
+    Add(Multiply(Parameter("a"), Lag(0, "L1")),
+        Multiply(Parameter("b"), Lag(1, "L4"))),
+)
+bindings = (
+    MechanismBinding({"zero": 0.0}, {}),
+    MechanismBinding({"zero": 0.0}, {}),
+    MechanismBinding({"a": 0.45, "b": -0.35}, {"L1": 1, "L4": 4}),
+)
+series = generate_multivariate_trajectory(
+    expressions, bindings, initial_values=np.zeros((3, 4)),
+    generated_steps=256, innovation_std=0.35, seed=4210,
+)
+context = torch.as_tensor(series[:, -128:], dtype=torch.float32)
+support = np.zeros(context.shape, dtype=bool)
+support[0, -1] = True
+support[1, -4] = True
+
+pipeline = Chronos2Pipeline.from_pretrained(
+    "amazon/chronos-2",
+    revision="29ec3766d36d6f73f0696f85560a422f50e8498c",
+    dtype=torch.float32,
+    device_map="cpu",
+)
+model = pipeline.model.eval().requires_grad_(False)
+forecast = partial(chronos_median, model, target=2)
+_, gradient, gradient_times_input = input_attributions(forecast, context)
+for name, attribution in (
+    ("gradient", gradient),
+    ("gradient_x_input", gradient_times_input),
+):
+    print(name, support_scores(attribution.numpy(), support))
+```
+
+Para avaliar outro método, passe seu mapa de atribuições a `support_scores`
+com a mesma máscara. Compare nas mesmas janelas e sementes. A função calcula
+precisão média, recall nos primeiros *k* pares canal–lag por magnitude
+(*k* é o número de pais diretos, com ajuste para empates) e fração da massa
+absoluta sobre esses pais. Para horizontes maiores, caminhos indiretos podem
+influenciar a previsão. Este protocolo mede recuperação de pais diretos para
+um passo à frente, e o erro de previsão deve ser medido separadamente.
+
+Veja o protocolo completo nos notebooks de dependências
+[univariadas](experiments/chronos2_explainability/01_chronos2_univariate_direct_dependencies.ipynb)
+e [multivariadas](experiments/chronos2_explainability/02_chronos2_multivariate_direct_dependencies.ipynb),
+e os [limites da referência de pais diretos](experiments/chronos2_explainability/03_direct_dependency_benchmark_limitations.ipynb).

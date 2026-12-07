@@ -1,51 +1,52 @@
 \chapter{Project Development}\label{ch:development}
 \section{Technologies Used}
-The synthetic prior and its training-data pipeline are implemented in Python. NumPy supports
-numerical operations on generated trajectories. PyTorch supports model
-training, differentiable forecasting, and input attribution. Jupyter
-notebooks retain the experiment configurations, observed results, and
-reproduction instructions. The forecasting studies use Chronos-2
+We implemented the synthetic prior and training-data pipeline in Python,
+using NumPy for trajectory calculations and PyTorch for model training,
+differentiable forecasting, and input attribution. The forecasting studies use Chronos-2
 \citep{ansari2025chronos2} as a backbone or as a frozen reference forecaster,
 depending on the experiment.
-The proposed prior uses KernelSynth \citep{ansari2024chronos} to generate some
-of its channels. The forecasting studies compare the proposed prior with an
-adapted implementation of TimePFN's LMC-Synth \citep{taga2025timepfn}.
-
 \section{Design and Implementation}
-The simulator constructs the training sample in three main steps. It first
-assigns each channel to KernelSynth or to an explicit autoregressive
-recurrence, then selects the allowed dependencies for the recurrent channels.
-It then draws equations for the recurrent channels and samples trajectories
-for the KernelSynth channels. Finally, it advances the
-system in time and returns a window split into the history and forecast
-target. A mechanism records the equations and their parameters. A trajectory is
-one realization of that mechanism from a chosen history and disturbances.
-A window is the segment supplied to the forecasting model.
+The simulator assigns channels to KernelSynth or to explicit autoregressive
+recurrences and selects the permitted dependencies of each recurrent channel.
+It samples the corresponding equations and KernelSynth trajectories, then
+advances the coupled system synchronously. Each returned window contains
+an observed history and a forecast target.
+
+We distinguish the mechanism, trajectory, and window throughout the
+implementation. The mechanism records the equations and their parameters;
+a trajectory is one realization under a particular initial history and
+innovation sequence; and a window is the segment supplied to the model.
+Several windows can share a trajectory, and several trajectories can share
+a mechanism. Equal window counts can therefore expose the model to different
+amounts of underlying data.
 
 Figure~\ref{fig:pipeline} follows the synthetic data and retained equations through training.
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth,height=0.75\textheight,keepaspectratio]{../diagrams/pdf/pipeline.pdf}
-\caption{Training pipeline. The teacher and equation head are used in the variant with auxiliary supervision.}
+\caption[Synthetic Pretraining Pipeline]{Training pipeline. The teacher and equation head are used in the variant with auxiliary supervision.}
 \label{fig:pipeline}
 \end{figure}
 
-The stable parameterizations and trajectory checks described
-below govern which generated examples reach the model. Their behaviour
-therefore affects the training distribution as well as generation cost.
+The parameterizations and trajectory checks determine which examples reach
+the model. Their effects on the training distribution and generation cost
+are evaluated alongside forecasting performance.
 
 \input{material/04_implemented_synthetic_generator}
 \input{material/05_stability_and_quality_control}
 \input{material/06_time_series_initialization}
 \input{material/06b_hybrid_multivariate_system}
 \input{material/07_explanation_ground_truth_generation}
-\input{material/08_benchmark_api_and_evaluation}
 
-\section{Testing and Evaluation}
-The experiments first examine whether the generator covers useful temporal
-structures and produces numerically usable trajectories. The main comparisons evaluate the effect of the training-data recipe on
-zero-shot forecasting. A separate experiment tests recovery of direct
-dependencies from forecast explanations.
-Appendix~\ref{app:protocols} provides the detailed experimental protocols.
+\section{Testing and Evaluation}\label{sec:benchmark-evaluation}
+Training windows pair observed histories with future targets; equation-driven
+channels also provide the auxiliary labels described above. We evaluate the generator's temporal coverage and numerical behaviour,
+then compare synthetic training recipes through zero-shot forecasting on
+real data. A separate case study measures agreement between forecast
+attributions and the direct dependencies of known equations.
+Matching exposure and machine time answers complementary questions about
+forecast quality and the cost of supplying training data. The study
+configurations, budget rules, and evaluation settings are detailed in
+Appendix~\ref{app:protocols}.
 \input{material/10_results_and_discussion}
 \input{material/12_post_hoc_explainability}

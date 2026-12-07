@@ -1,4 +1,4 @@
-\subsubsection{Synthetic generators as forecasting priors}
+\subsection{Synthetic generators as forecasting priors}
 \label{sec:foundation-prior-design}
 
 Our primary question is which complete generation-and-training pipeline
@@ -23,7 +23,7 @@ The auxiliary equation head described below must recover, for every series,
 which lags and which other series its generating equation uses. The published
 Chronos-2 represents individual time steps inside its patches, but it cannot
 distinguish the series of a group. We therefore keep its time patching and add
-one change, a channel-index embedding, only in the arms that train the
+one change, a channel identity embedding, only in the arms that train the
 equation head.
 
 \subparagraph{Time attention: 16-step patches.}
@@ -66,12 +66,7 @@ input of every group attention layer; group attention can then carry the
 identity of a source series in its values to the target series. Second,
 within one series every token receives the same embedding, so in time
 attention its query-only and constant terms cancel in the softmax and only a
-per-channel bias on the keys remains. Injecting a separate embedding before
-every group attention layer is a possible alternative; we do not adopt it
-without evidence that the input embedding is diluted across layers. As a
-check, linear probes on the final encoder states must recover the index of
-each series and of its source series; the alternative is considered only if
-they fail. We do not reuse RoPE here. RoPE encodes relative offsets, which suit lags but not
+per-channel bias on the keys remains. We do not reuse RoPE here. RoPE encodes relative offsets, which suit lags but not
 series identities, whereas the target requires the absolute index of the
 series itself and of each source series. Channel order is random in the
 synthetic training data, so the index carries no information about the
@@ -85,9 +80,8 @@ and our generator without a head in Studies~A and~B, use the unmodified
 Chronos-2, exactly as the completed LMC runs. The comparison between LMC and
 our generator therefore differs only in the generator, and the completed LMC
 runs serve as the LMC arms of both studies. Arms with an equation head use the
-channel-index embedding, which the head requires
-(\path{configs/experiments/prior_baseline_frozen_head.json}; the runner refuses
-an equation head without it). The embedding is part of the equation-head
+channel identity embedding, which the head requires
+(required by the index-labelled equation targets). The embedding is part of the equation-head
 intervention: the contrast between our generator with and without the head
 measures the head and the channel index together.
 
@@ -99,7 +93,7 @@ The LMC-Synth reference is the official TimePFN generator
 notebook. We use its
 independent KernelSynth stage before the correlated LMC stage. Both generator
 arms train the same randomly initialized Chronos-2 backbone
-\citep{ansari2025chronos2}, with the channel-index embedding added only in
+\citep{ansari2025chronos2}, with the channel identity embedding added only in
 equation-head arms (Section~\ref{sec:chronos-explainability-modifications}),
 with six synthetic channels, 96 context steps,
 96 forecast steps, and an effective batch of 16 multivariate examples.
@@ -113,7 +107,7 @@ generated series from which a window is cut. In the independent KernelSynth
 stage, a six-channel sample combines six univariate source trajectories; in
 the correlated LMC stage it comes from one six-channel trajectory. The LMC
 bank can supply multiple windows from its source trajectories, whereas the
-current proposed-generator configuration contributes one window from each
+current AST-generator configuration contributes one window from each
 newly generated six-channel trajectory. Thus equal window counts do not imply
 equal numbers of distinct trajectories.
 
@@ -123,7 +117,7 @@ dependencies, and their forecast errors to be inspected together in an
 individual example. It also reduces generation and training cost on the
 available RTX~4070. At 160 channels, quantitative metrics remain possible,
 but an individual multivariate case is harder to inspect. We consider six a
-tractable first test of the proposed mechanisms, not evidence that findings
+tractable first test of the AST mechanisms, not evidence that findings
 will transfer to 160 channels. The published TimePFN uses 160 channels and
 another, much smaller architecture; our comparison is an explicit adaptation,
 not a reproduction of its reported result. The LMC's correlated stage and
@@ -135,17 +129,15 @@ Chronos-2/six-channel decisions; subsequent author guidance dated
 original article. Where a numerical value is absent from those sources,
 it is our choice. The 2019 outcomes already inspected during development
 cannot be treated as an untouched test after selecting a generator with them.
-The proposed generator's parameter ranges and any tuning trials
-must be recorded with their development-only selection data and compute
-cost. The LMC reference retains the published implementation and the authors'
+The generator settings and retrospective development choices are described
+below; exposure and delivery costs are reported with the results. The LMC reference retains the published implementation and the authors'
 subsequent training guidance, with our six-channel Chronos-2 adaptation,
 without selecting its hyperparameters from these evaluation outcomes. For the
-proposed generator, the one declared development choice is between 25\% and
+AST multiseries generator, the one declared development choice is between 25\% and
 50\% KernelSynth channels; the remaining generator settings are fixed. The
-reference generator comparison uses forecasting loss only. Two further
-interventions on our generator are evaluated below: an auxiliary equation
-head and an additional within-stage difficulty curriculum. We denote the
-second arm the \emph{AST multiseries generator} (called \texttt{own} in the
+reference generator comparison uses forecasting loss only. An auxiliary equation
+head provides the additional intervention evaluated below. We denote the
+AST-generator arm the \emph{AST multiseries generator} (called \texttt{own} in the
 runner). Its treatment follows the sampled dependency topology: channels
 with an external source use Shao--Wu and at least one external lag, while
 self-only channels draw Jacobian or Heaps with equal probability. KernelSynth
@@ -164,7 +156,7 @@ mixture study below; the completed LMC runs retain their original recorded
 configurations.
 
 \subparagraph{Preliminary KernelSynth-mixture selection.}
-Before Studies~A and~B, we select the channel composition of the proposed
+Before Studies~A and~B, we select the channel composition of the AST multiseries
 generator in a separate development study. For each of the six channels in
 each synthetic example, the hybrid generator independently chooses a
 univariate KernelSynth trajectory with probability
@@ -180,9 +172,9 @@ This channel-wise mixture differs from the LMC reference's KernelSynth-first
 then correlated-LMC training schedule.
 
 We train two randomly initialized Chronos-2 models, one per value of $p$,
-without an auxiliary equation head or additional within-stage curriculum.
+without an auxiliary equation head.
 Both candidates draw every example with six active channels and the same
-AST complexity range, without difficulty strata or ordering. Thus the
+AST complexity range. Thus the
 preliminary comparison changes only the KernelSynth probability.
 Each uses the same backbone, seed policy, 16-example six-channel 96/96
 windows, two-phase optimizer schedule, final
@@ -211,12 +203,11 @@ multivariate examples, channel count, context, and horizon. Generation time is
 measured separately. LMC windows come from its fixed bank and window rule;
 our generator contributes fresh trajectories with one window per trajectory.
 The study controls exposed examples, not unique trajectories or the window
-rule. Three Chronos-2 runs are planned: LMC without an equation head, our
+rule. Three reference Chronos-2 runs were completed: LMC without an equation head, our
 generator without a head, and our generator with a head. The equation-head
 run uses the same ordered forecasting windows as its no-head control; the
 offline corpus additionally stores equation and innovation-scale targets for
-the AST channels, a six-channel applicability mask, teacher provenance, and
-hashes. KernelSynth channels remain in the forecasting loss and have their
+the AST channels, a six-channel applicability mask, and teacher provenance. KernelSynth channels remain in the forecasting loss and have their
 auxiliary losses masked.
 The three runs share
 the initialization policy, effective batch, optimizer, update count, and
@@ -241,44 +232,36 @@ update allocation and two-cycle learning-rate schedule for this comparison;
 those optimizer boundaries do not imply an independent-data phase for our
 generator. Study~A matches exposure and optimization schedules, but the
 generator families and their temporal ordering differ. Thus any forecast
-difference cannot be attributed to the mechanism family alone. The additional
-curriculum intervention below is distinct from LMC's stage progression.
+difference cannot be attributed to the mechanism family alone.
 
 \subparagraph{Study B: complete pipeline.}
 The second study fixes one physical machine, including its RTX~4070, CPU,
 RAM, and storage, and a ten-hour active wall-clock budget before any arm is
-trained. Five runs execute sequentially on that machine: LMC without a head;
-our generator without either additional intervention; our generator with the
-head only; our generator with the additional curriculum only; and our
-generator with both. Each receives the full, identical active-time budget.
+trained. Three reference runs execute sequentially on that machine: LMC without a
+head, our generator without a head, and our generator with an equation head.
+Each receives the full, identical active-time budget.
 All begin with random Chronos-2 backbone weights
 and an empty experiment-specific data cache. The clock includes preparation
 and generation, worker startup, batch waiting, optimization, in-training
 validation, and checkpointing. Concurrent generation and training count once
 by elapsed time. Installation and final real-data evaluation are measured
 separately. LMC can reuse windows from a trajectory generated during its
-run; the proposed generator can introduce fresh trajectories. We record
+run; the AST multiseries generator can introduce fresh trajectories. We record
 generated raw trajectories or an explicitly labelled bound, windows exposed,
 updates, cache occupancy, repeated windows, batch wait, throughput, sampled
 GPU utilization, and peak memory rather than requiring those quantities to
-match. Cold-cache
-pilots test feasibility; their caches are excluded from definitive runs.
-We distinguish a fully precomputed offline corpus, a finite bank filled
-on demand and cached, and continuous generation of new trajectories.
-Short pilots of these regimes measure throughput, exposed batch wait,
-memory, and failure rate. The regime for each arm is chosen from these
-operational measures before examining downstream test errors; the pilot
-selection rule and its cost must be documented. The actual policy for
-trajectory reuse is recorded rather than inferred from the word ``online.''
+match. LMC filled and reused a finite trajectory bank, while OURS generated new
+trajectories throughout training. These policies are reflected in the
+reported trajectory counts and reuse ratios.
 
-The time-limited learning-rate schedule must finish within this budget.
+The time-limited learning-rate schedule was indexed to elapsed active time.
 Its phase boundaries, rate values, and division between independent and
 LMC stages are frozen beforehand. Indexing scheduler progress by active
 elapsed time has published precedent \citep{kaddour2023notrainnogain}, but
 its application to these pipelines is our adaptation. The fixed split
 of 0.7790082908091677 is the fraction of updates in the historical
 LMC run; reusing it to divide wall time and our generator's learning-rate
-phases is a local choice, not an author recommendation. All five runs use the
+phases is a local choice, not an author recommendation. All three reference runs use the
 same optimizer-time split, although only LMC switches from independent to
 correlated data at that boundary. The LMC arm can revisit its
 finite window bank. Reaching a safety update limit before the deadline
@@ -296,33 +279,31 @@ is not the primary result. A
 controlled interruption saves weights, optimizer, scheduler, random state,
 stage, and accumulated active elapsed time. Time spent shut down does not
 consume the budget; startup and data work after resumption do. A run that
-cannot restore those states reproducibly is restarted under a new run ID.
+cannot restore those states reproducibly is restarted from the beginning.
 Ten hours is a local cost choice informed by the order of magnitude of the
 first LMC experiment, not a duration prescribed by TimePFN. Its final
 fixed-update checkpoint was actually recorded at about 13.23 hours of
 elapsed training time; therefore ten hours does not reproduce that full run
 or guarantee traversal of its entire finite bank. The historical LMC run
-remains an exploratory reference, not a matched-time result. The exact
-configuration hash and seed list must be recorded before definitive runs.
+remains an exploratory reference, not a matched-time result. The executed configurations used one model seed per run.
 
 \subparagraph{Auxiliary equation head.}
 For each AST-generated series, a frozen six-series,
 \texttt{transformer\_skeleton} canonicalization encoder supplies one embedding
 of that series's executed equation. The target describes the skeleton,
 including cross-series references by absolute channel index and lags, without
-requiring parameter prediction; the channel-index embedding of
+requiring parameter prediction; the channel identity embedding of
 Section~\ref{sec:chronos-explainability-modifications} makes the absolute index
 learnable. The teacher is trained on a mixed corpus: half are equations drawn
 by the forecasting generator itself, all six channels of each sampled system,
 encoded as executed (Shao--Wu equations with their tanh factors and gain scale,
 Jacobian equations with their scale, and Heaps autoregressions), and half are
 combinatorial trees with one to six operators
-(\path{configs/canonicalization_six_series_mixed.json}). Its input
+. Its input
 capacity, \texttt{max\_nodes}${}=65$, covers the largest equation of each
 treatment (22 nodes for Shao--Wu, 15 for Jacobian, and 65 for a 16-lag Heaps
 autoregression), and its decoding length covers the longest canonical target.
-Its repository, revision, checkpoint digest, codec, and embedding
-normalization are recorded with each run, and the run stops unless the
+The teacher and its encoding settings are recorded with each experiment, and the run stops unless the
 teacher's codec (series, lag range, degree and token convention) equals the
 generator's; the head compares L2-normalized
 embeddings. The teacher's weights do not receive gradients. An equation that
@@ -348,49 +329,24 @@ forecast through the same Chronos-2 backbone and forecast head. We report
 embedding alignment and innovation-scale prediction on disjoint synthetic
 data as diagnostics, separately from real-data forecasting quality.
 
-\subparagraph{Additional curriculum and paired controls.}
-All runs have two optimizer phases, but only LMC changes from independent to
-correlated data at their boundary. Here ``additional curriculum'' means
-ordering our generator's examples by difficulty \emph{within} each optimizer
-phase, while allowing cross-series dependencies throughout. The planned
-difficulty factor is expression complexity. Every example has six active
-channels throughout all three strata. The strata allow at most two, four,
-and six AST operators, respectively.
-Within each optimizer phase, the curriculum and its control use the same predetermined
-counts of examples from each difficulty stratum and, where feasible, the same
-indexed examples. The control interleaves the strata throughout the phase;
-the curriculum places them in a frozen easy-to-hard order. This compares
-ordering rather than changing the overall difficulty mixture. The difficulty
-levels, quotas, ordering, and randomization are fixed before training.
-For a time-limited run, different generation costs can still change how many
-examples from each stratum are actually consumed before the deadline. We
-record those realized counts and treat the throughput difference as part of
-the complete-pipeline result; it receives no compensating time. A separate
-exposure-controlled curriculum comparison would be needed to isolate ordering
-from this throughput effect.
+\subparagraph{Contrasts and uncertainty.}
+The reference design comprises three runs in Study~A and three in Study~B:
+LMC, the AST multiseries generator without an equation head, and the AST multiseries
+generator with a head. The preliminary mixture comparison evaluates two
+candidate mixtures; its selected run is reused as the Study~A arm without
+a head because it matches that arm's configuration and exposure. Exploratory
+variants of the generator and auxiliary loss are reported separately.
 
-\subparagraph{Planned contrasts and uncertainty.}
-The preliminary mixture study adds two development runs per initialization
-seed to the eight main-study runs: three in Study~A and five in Study~B. The
-two completed LMC runs, which use the same unmodified backbone as our arms
-without a head, are the LMC arms of both studies.
-The selected mixture is fixed for all proposed-generator arms in the main
-studies. The
-primary complete-pipeline decision remains LMC versus our generator without
-either additional intervention. For the equation-head question, the
-prespecified principal contrast is our generator with versus without the head,
-both without the additional curriculum, under the equal-time budget. The
-corresponding controlled-corpus contrast asks whether the result persists at
-equal exposure. The curriculum contrast without a head, its contrast with a
-head, and their difference-in-differences interaction are secondary and
-reported without a separate confirmatory winner claim. All comparisons use
-the same real evaluation origins and channel-wise errors. Paired temporal-block
-intervals quantify uncertainty over those origins, not training-seed
-variability. The seed count has not yet been frozen; if only one seed is
-affordable, all intervention effects and the interaction are exploratory, and
-small differences cannot be distinguished from training randomness. Any
-confirmatory seed-replicated analysis requires a prespecified seed list and
-additional full runs, reported separately from the eight-run-per-seed plan.
+The primary complete-pipeline comparison is LMC versus the AST multiseries
+generator without a head. The equation-supervision question compares the
+AST multiseries generator with and without the head under equal machine time.
+The controlled-corpus contrast evaluates the same configuration change at
+equal exposure. All comparisons use the same real evaluation origins and
+channel-wise errors. Paired temporal-block intervals quantify uncertainty
+over those origins, not variation across training seeds. The completed runs
+use one seed each, so the observed differences remain exploratory.
+Confirmatory analysis would require a prespecified seed list and additional
+replicated runs.
 
 \subparagraph{Real tasks and information access.}
 Ibirapuera, S\~ao Paulo, provides hourly O$_3$, NO, NO$_2$, CO, and
@@ -408,17 +364,14 @@ and validated on 2018; it is a supervised domain reference. Persistence and
 repetition of the preceding 24 hours are untrained controls. If a past
 same-hour value is missing, the seasonal control searches earlier 24-hour
 lags and finally uses the last observed context value. All methods
-must use identical origins and masks. The seasonal control has now been
+used identical origins and masks. The seasonal control has now been
 evaluated for the 2019 exploratory windows and is reported in the tables. Its
 score is an external adequacy check: we report whether each synthetic arm
 beats it in each channel and on each dataset's scale-free summary. Failure
 of either arm is
 reported irrespective of which generator wins the head-to-head comparison.
 The current 2019 results are exploratory because they were inspected during
-development. A confirmatory period or region will be selected before
-examining its model outcomes; another state in the Deng dataset is a
-candidate, but its identity, years, channels, and eligibility rule are not
-yet frozen. We will not label the existing 2019 comparison confirmatory.
+development. No independent confirmatory period or region was evaluated.
 
 \subparagraph{Metrics and decision rule.}
 For channel $c$, let $\mathcal O_c$ contain its observed target cells:
@@ -437,19 +390,12 @@ across unlike physical units.
 For each dataset separately, the scale-free summary is the geometric mean
 of its channels' MAE divided by their respective 24-hour seasonal-control
 MAE. We report the Ibirapuera and Bahia summaries in separate rows and do
-not pool them into one score. Within each dataset, the proposed-generator
-summary divided by the LMC summary below one favors our generator. A paired
-temporal-block interval wholly below or above one supports that dataset's
-direction; an interval containing one is inconclusive. A joint claim that
-one pipeline is better on both chosen datasets requires the same supported
-direction in both. Opposite directions are reported as mixed, and any
-inconclusive dataset prevents a joint winner claim. The equation-head
-principal contrast uses the same per-dataset summary, with the no-head
-version of our generator as denominator. Curriculum and interaction
-contrasts remain secondary; their results are also reported by dataset.
-The block rule, zero-denominator policy, and evaluation periods must be
-frozen before a confirmatory decision. With a single model seed, if that is
-the eventual budget, these intervals describe variation across temporal
-origins, not across initializations or new domains. The controlled-corpus
+not pool them into one score. Within each dataset, the AST-generator
+summary divided by the LMC summary below one favors our generator. The auxiliary-supervision contrast uses the same per-dataset summary,
+with the corresponding run without auxiliary supervision as denominator.
+Temporal-block intervals were not computed; the reported contrasts are
+point estimates. Each configuration used one model seed, so these results
+do not measure variation across training initializations or new domains.
+The controlled-corpus
 study uses the same per-dataset descriptive tables, but is secondary to
 the complete-pipeline comparison.

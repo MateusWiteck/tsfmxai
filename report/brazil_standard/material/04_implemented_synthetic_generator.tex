@@ -1,30 +1,27 @@
-\clearpage
 \subsection{Synthetic Time-Series Generator}
 \label{sec:implemented-generator}
+Autoregressive mechanisms provide explicit control over source variables,
+lags, and interactions. In our exploratory coverage study, linear AR models
+approximated the one-step behaviour of a broad range of KernelSynth and
+TimePFN latent trajectories. This supports their use as a flexible basis
+for the prior, without establishing reproduction of the original stochastic
+processes. The coverage results are reported in
+Appendix~\ref{sec:ar-coverage-results}.
 
-The implementation generates an executable recurrence before generating its
-observations. It retains the expression, numerical parameters, lag assignments,
-innovation law, and initialization policy, so several trajectories can be drawn
-from the same mechanism. This chapter explains how a mechanism becomes a
-reproducible dataset: its vocabulary and representation, construction,
-execution, and parallel batching. Experimental protocols appear in
-Section~\ref{sec:experimental-design}.
-
-\input{material/implemented_generator/01_autoregressive_motivation}
-\input{material/results/01_autoregressive_coverage}
-\input{material/implemented_generator/02_vocabulary_and_representation}
-\input{material/implemented_generator/03_mechanism_construction}
-\input{material/implemented_generator/04_trajectory_generation}
-\input{material/implemented_generator/05_parallel_generation}
-\input{material/implemented_generator/06_generation_overview}
-
-% Retained writing notes for later expansion of this chapter:
-% - Document accepted formula syntax, parser validation, and user-facing help.
-% - Add a hand-computed indexing example and the context/future array layout.
-% - Illustrate text, AST, infix formula, and serialization together.
-% - Detail the frontend and mechanism-by-column/trajectory-by-row plots when
-%   stable report figures are selected.
-% - Expand batching/API coverage when the controlled families are integrated;
-%   document DataLoader integration once implemented.
-% - Keep mathematical admissibility in Chapter~\ref{sec:generator-stability}
-%   and measured generator comparisons in Chapter~\ref{sec:results-discussion}.
+We represent each recurrence as an executable expression tree with the grammar
+\begin{equation}
+\begin{aligned}
+\mathcal E ::= {}& P_a \mid \operatorname{LAG}(j,L_a)\\
+ &\mid \operatorname{ADD}(\mathcal E_1,\mathcal E_2)
+  \mid \operatorname{MUL}(\mathcal E_1,\mathcal E_2)\\
+ &\mid \operatorname{TANH}(\mathcal E_1).
+\end{aligned}
+\label{eq:training-expression-grammar}
+\end{equation}
+Here $P_a$ is a coefficient slot, $\operatorname{LAG}(j,L_a)$ reads source
+channel $j$ at the assigned delay, and $\mathcal E_1,\mathcal E_2$ are
+subexpressions. Numerical coefficients and positive integer lags are bound
+before execution. Equations may be sampled or specified directly, then
+executed with an initial history and random innovations. This construction supplies both forecasting examples and known
+equation targets. The vocabulary, sampling procedure, and worked examples
+are detailed in Appendix~\ref{app:mechanism-construction}.

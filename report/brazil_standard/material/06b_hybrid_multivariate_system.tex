@@ -2,29 +2,57 @@
 \label{sec:hybrid-multivariate-system}
 
 The training prior combines KernelSynth channels with channels governed by
-explicit recurrences. The configuration specifies the KernelSynth fraction,
-the allowed source channels, and the eligible lags. KernelSynth supplies
+explicit recurrences. We include KernelSynth because it achieved the lowest
+CRPS among the 11 individual univariate generators
+evaluated with both Moirai-Small and Chronos-T5-Mini in
+\citet{nagpal2026mixdontpick}. The configuration in
+Table~\ref{tab:training-prior-config} specifies the KernelSynth
+fraction, the allowed source channels, and the eligible lags. KernelSynth supplies
 sampled trajectories, while each recurrent channel receives an executable
 equation whose lag leaves select observations from the multivariate history.
 The stability controls and initialization policies described above determine
 which recurrent mechanisms and starting histories can be used.
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth,height=0.75\textheight,keepaspectratio]{../diagrams/pdf/generator_internals.pdf}
-\caption{Construction of a hybrid multivariate training example and uses of the recorded equation.}
-\label{fig:generator-internals}
-\end{figure}
-
-\paragraph{Synchronous Multivariate Updates}
-At target time $t$, a lag leaf reads $x_{j,t-\ell}$ with $\ell\geq1$.
-Equivalently, from the common origin $\tau$, the first generated target uses
-$t=\tau+1$. The shared executor
-\path{src/tsfmxai/generators/stochastic.py} evaluates every target against the
-same previous multivariate history, adds the supplied innovation, and then
-appends all new values together. This synchronous update preserves the
-intended lag relationships between channels.
+The preliminary mixture comparison favored a 50\% KernelSynth fraction,
+which we retained for the forecasting runs
+(Appendix~\ref{app:preliminary-prior}).
 
 
-The resulting synchronized trajectory retains the channel equations and
-generation metadata. Training windows are extracted and delivered from these trajectories.
+
+All recurrent channels read the same previous multivariate history before
+new values are appended together. KernelSynth channels are sampled directly
+and can supply lagged inputs to the recurrent channels.
+
+
+The LMC-Synth baseline instead mixes shared latent
+trajectories, $x_{j,t}=\sum_r w_{jr}z_{r,t}$, without defining direct lagged
+updates between the observed channels \citep{taga2025timepfn}.
+
+\begin{table}[htbp]\centering\small
+\caption[Training-Prior Configuration]{Configurations of the AST multiseries training prior. These settings
+belong to the forecasting corpora, separately from the four-family stability
+experiment. The original and low-noise corpora share all settings except
+the self-only stabilization mixture and innovation scale.}
+\label{tab:training-prior-config}
+\begin{tabular}{p{.39\linewidth}p{.52\linewidth}}\toprule
+Setting & Training configuration \\\midrule
+Task & Six channels; 96 context and 96 target steps; batch 16 \\
+Channel family & KernelSynth probability 0.50; otherwise recurrence \\
+AST vocabulary & 1--6 binary operators; degree at most 4; lags 1--16 \\
+Sampled coefficient magnitude & 0.05--1, before stability transformations \\
+Dependencies & Random topology; at most two external sources; own-source sampling weight 3 per external-source weight 1 \\
+External-source channels & Shao--Wu; at least one external lag occurrence \\
+Self-only channels & Original: Jacobian/Heaps 50/50; low noise: 10/90 \\
+Innovation standard deviation & Original: $U(0.01,0.1)$; low noise: $U(0.0005,0.005)$ \\
+Trajectory reuse & One new system and trajectory per training window \\\bottomrule
+\end{tabular}
+\end{table}
+In this integration, Shao--Wu is the only method used to stabilize equations
+with dependencies between series. Jacobian contraction and Heaps are applied
+only to channels that depend on their own history: the former controls
+potentially nonlinear expression trees, whereas the latter produces scalar
+linear autoregressions. The low-noise variant both reduces the innovation
+scale and increases the share of Heaps relative to Jacobian channels.
+Its results therefore describe the combined change in the training prior;
+they do not isolate the effect of either factor. The initialization mixtures
+and construction details for each family are provided in
+Appendix~\ref{app:protocols}.

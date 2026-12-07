@@ -63,7 +63,7 @@ models. SHAPformer illustrates a related training strategy:
 randomly masked feature coalitions allow the model to learn predictions from
 different subsets of the input, supporting SHAP- and Owen-style explanations
 at inference \citep{hertel2026shapformer}. Its synthetic ground-truth
-explanations are used for evaluation. The proposed framework will support both
+explanations are used for evaluation. The benchmark framework will support both
 training with controlled information masks and direct supervision using
 compatible explanation targets, enabling other architectures to learn
 predictions, symbolic mechanisms, and explanations from the same synthetic
@@ -95,7 +95,7 @@ multi-task architecture that these training examples could support.
     \draw[flow] (encoder.east)--(equation.west);
     \draw[flow] (encoder.east)--(explanation.west);
 \end{tikzpicture}
-\caption{Conceptual multi-task model enabled by the synthetic prior. A shared
+\caption[Multi-Task Model with Synthetic Supervision]{Conceptual multi-task model enabled by the synthetic prior. A shared
 time-series encoder feeds a forecasting head for future values and expected
 uncertainty, an equation-recovery head, and an explanation head. The generator
 supplies the corresponding supervision, while the benchmark retains the

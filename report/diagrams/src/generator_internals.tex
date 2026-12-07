@@ -49,10 +49,10 @@
 \shieldicon{11.45}{0.75}{0.34}
 \node[chan, minimum size=0.28cm] (t2) at (8.62,-0.2) {};
 \draw[dep] (t2.115) to[out=115, in=65, looseness=7] (t2.65);
-\node[font=\scriptsize, anchor=west, align=left] at (9.2,-0.1) {$\to$ Jacobian or\\\phantom{$\to$ }Heaps (50/50)};
+\node[font=\scriptsize, anchor=west, align=left] at (9.2,-0.1) {$\to$ Jacobian or\\\phantom{$\to$ }Heaps};
 \shieldicon{11.45}{-0.1}{0.34}
-\node[lab, align=center] at (9.9,-0.92) {the method follows\\the dependencies};
-\node[lab, font=\tiny] at (9.9,-1.4) {original AST: reference only, not trained on};
+\node[lab, align=center] at (9.9,-0.92) {Jacobian / Heaps: 50/50\\low-noise variant: 10/90};
+\node[lab, font=\tiny] at (9.9,-1.4) {probabilities apply to self-only channels};
 
 % ===================== 4 · equation and noise =====================
 \card{eqn}{12.3}{-1.8}{3.4}{3.6}{black}{4 $\cdot$ EQUATION\\AND NOISE}
@@ -62,6 +62,7 @@
    degree $\le 4$, $|\theta|\in[0.05,1]$\\
    own past weighted 3\,:\,1\\
    noise $\sigma\sim U(0.01,\,0.1)$\\
+   low-noise: $\sigma\times0.05$\\
    Heaps: VAR on a sampled\\lag support};
 
 % ===================== 5 · simulation =====================
@@ -119,7 +120,10 @@
 
 % ===================== arrows =====================
 \draw[flow] (topo.east) -- (fam.west);
-\draw[flow] (fam.east) -- (stab.west);
+\draw[flow] (7.3,0.075) -- (7.65,0.075) -- (7.65,0) -- (stab.west);
+\draw[datflow] (5.8,0.95) -- (5.8,2.0) -- (18.4,2.0) -- (sim.north);
+\node[font=\scriptsize, text=datadraw, fill=white, inner sep=2pt] at (10,2.0)
+  {KernelSynth: sample trajectories directly};
 \draw[flow] (stab.east) -- (eqn.west);
 \draw[flow] (eqn.east) -- (sim.west);
 \draw[flow] (sim.east) -- (win.west);

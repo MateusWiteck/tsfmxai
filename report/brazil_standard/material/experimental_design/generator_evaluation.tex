@@ -1,4 +1,4 @@
-\subsubsection{Generator Evaluation Protocol}
+\subsection{Generator Evaluation Protocol}
 \label{sec:generator-evaluation-protocol}
 
 \paragraph{Autoregressive Approximation Studies}
@@ -20,9 +20,7 @@ being summarized, so the results describe exploratory best-of-grid
 approximation capacity.
 
 \paragraph{Four-Family Stability Comparison}
-The executed notebook
-\path{experiments/abstract_syntax_tree/6_stability_methods_tradeoff.ipynb}
-uses root seed 20261001, 5,000 independent mechanisms per family, and one
+The four-family experiment uses 5,000 independent mechanisms per family, and one
 trajectory per mechanism. Each run has one channel, a lag range of 1--16,
 and diagnostic horizons $h\in\{96,192,384\}$. The original trees contain
 1--6 binary operations, addition probability 0.8, parameter/lag leaf

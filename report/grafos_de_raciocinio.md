@@ -66,22 +66,24 @@ A + B → combinar canais KernelSynth com canais governados por equações → u
 
 Dar um parágrafo à diversidade univariada, outro às relações multivariadas e um terceiro à proposta. Delimitar as afirmações de desempenho às condições avaliadas nos trabalhos citados. Explicitar o acesso à descrição publicada e a disponibilidade da implementação multivariada do Chronos-2 no projeto.
 
-### 1.3 Objetivos
+### 1.3 Perguntas de pesquisa e objetivos
 
-Perguntas correspondentes às lacunas: como a receita transfere para séries reais? Até que ponto as explicações recuperam as entradas diretas do sistema conhecido? Investigar supervisão auxiliar liga os ramos: informação conservada para avaliar explicações também pode servir de alvo durante o treino.
+A composição do corpus determina as dependências que o modelo encontra no
+pré-treinamento. O gerador combina padrões univariados com dependências
+diretas e defasadas e conserva as equações usadas na simulação.
 
-Construir um gerador multivariado com mecanismos conhecidos.
-
-    ├─ Prior de treinamento
-    │     Gerar janelas → pré-treinar Chronos-2 → avaliar em séries reais
-    │     → comparar com a mesma arquitetura treinada em LMC-Synth.
-    └─ Equações registradas
-          ├─ Supervisão auxiliar → alvo adicional no treino
-          │                        → avaliar previsão e custo.
-          └─ Benchmark sintético → sistemas conhecidos
-                                   → avaliar recuperação de dependências diretas.
-
-Os dois usos das equações terminam com conclusões próprias.
+    Gerador multivariado estável e reproduzível → objetivo técnico comum
+      ├─ Trajetórias → janelas de treino → RQ1
+      │     O prior com dependências diretas explícitas melhora a previsão
+      │     em dados reais? Comparar Chronos-2 treinado com a receita
+      │     proposta e com LMC-Synth sob os dois orçamentos.
+      └─ Equações registradas
+           ├─ Alvo auxiliar → RQ2
+           │     Medir recuperação da estrutura geradora a partir do
+           │     histórico e efeito da supervisão no erro de previsão.
+           └─ Referência conhecida → contribuição da biblioteca
+                 Gerar cenários controlados e demonstrar a avaliação
+                 de atribuições pós-hoc sem montar cada caso à mão.
 
 ### 1.4 Organização do trabalho
 
@@ -249,14 +251,16 @@ os ramos A-D detalham 5.3, sem impor novos titulos ao texto.
   C. Supervisao auxiliar
      Mesmo prior -> treino de previsao / previsao com alvo de equacao
      -> comparar erro, aprendizado auxiliar e custo
-     Resultado do ramo -> efeitos mistos nas condicoes avaliadas
+     Resultado do ramo -> ganho pequeno nos cinco datasets com a mesma
+     exposição no corpus de baixo ruído
      Extensão exploratória do Estudo A
        Diagnóstico de séries dominadas pelo ruído
        → reduzir a escala da inovação e aumentar a proporção de Heaps
        → medir previsão e recuperação do esqueleto separadamente
        → MAE 9% a 15% menor que LMC-Synth nos cinco datasets
        → recuperação top-1 de 6,9% nas amostras do novo gerador
-       → controle no mesmo corpus sem cabeça e sem índice de canal pendente
+       → controle no mesmo corpus sem cabeça e sem índice de canal
+       → cabeça e índice: MAE 0,1% a 2,7% menor nos cinco datasets
   D. Explicacoes pos-hoc
      Sistema conhecido -> alvo de um passo -> suporte direto
      -> Chronos-2 fixo -> gradiente / gradiente vezes entrada
@@ -296,7 +300,7 @@ A + B → mesma interface de previsão → registrar preparação e espera onde 
 
 ### 5.3 Testes e avaliação
 
-Confrontar quatro perguntas com as evidências: transferência da receita completa, entrega de trajetórias novas com pouca espera, ganho de previsão pela supervisão auxiliar e grau de recuperação de dependências diretas. As equações fornecem ao último teste a referência geralmente ausente nos dados reais.
+Responder à RQ1 com a previsão em dados reais sob os dois orçamentos e interpretar a comparação com as medidas de entrega e reutilização. Responder à RQ2 com os contrastes de supervisão auxiliar e a recuperação da estrutura geradora. A avaliação pós-hoc demonstra o uso das equações como referência da biblioteca.
 
 #### Caracterização do gerador
 
@@ -357,14 +361,13 @@ Referência científica para o ramo de classificação: [Spinnato et al., LASTS,
 | Equa??es como supervis?o auxiliar | M?todo e resultados | Confrontar o custo dos alvos auxiliares com os efeitos observados na previs?o. |
 | Duas lacunas e um gerador | Desenvolvimento e conclus?o | Acompanhar trajet?ria at? o treino e equa??o at? o avaliador. Concluir cada ramo com suas pr?prias evid?ncias. |
 
-## 6. Considera??es finais
+## 6. Considerações finais
 
-    Receita e entrega ? previs?o nos dois or?amentos ? conclus?o sobre
-    a receita completa nas condi??es avaliadas.
-    Equa??es como supervis?o ? efeitos mistos sobre erro e custo.
-    Equa??es como refer?ncia ? recupera??o parcial de depend?ncias diretas
-                              ? efeito da media??o na interpreta??o.
-      ?
+    RQ1: receita completa → previsão em dados reais sob os dois orçamentos.
+    RQ2: supervisão pelas equações → erro de previsão e recuperação da estrutura.
+    Uso adicional da biblioteca: equações como referência → recuperação parcial
+    das dependências diretas pelas atribuições no estudo pós-hoc.
+
     Limites ? uma semente, intervalos pendentes e fatores combinados.
       ?
     Continuidade ? variar fatores, repetir execu??es e ampliar os casos

@@ -8,7 +8,7 @@ binary tree: internal nodes contain binary operators or unary functions, while
 leaves contain variables or constants. The associated EDHiE method searches
 the HVAE's continuous latent space for an expression whose evaluated values
 fit an observed dataset. This makes the paper relevant to the formula-sampling
-stage of the proposed benchmark: a learned prior over trees can concentrate
+stage of the synthetic benchmark: a learned prior over trees can concentrate
 samples around expression structures found in a selected scientific domain.
 
 \paragraph{Where the training trees come from.}
@@ -50,9 +50,7 @@ The selected symbol determines the tree structure. A binary operator activates
 both child states, a unary function activates only the left child, and a
 variable or constant terminates that branch. The released decoder selects the
 largest softmax probability and, at the configured maximum height, restricts
-the choice to leaf symbols.\footnote{Official HVAE implementation:
-\url{https://github.com/smeznar/HVAE}; see the recursive decoding and
-\texttt{sample\_symbol} routines in \texttt{EDHiE/model.py}.} Thus a latent
+the choice to leaf symbols. Thus a latent
 draw leads to a complete tree by the following recursion:
 
 \begin{enumerate}
@@ -127,7 +125,7 @@ draw leads to a complete tree by the following recursion:
     \draw[branch] (mul) -- (c);
     \draw[branch] (mul) -- (y);
 \end{tikzpicture}
-\caption{Top-down HVAE decoding of one latent draw into the valid expression
+\caption[HVAE Expression Decoding]{Top-down HVAE decoding of one latent draw into the valid expression
 $\sin(x)+c\,y$. Each predicted symbol determines how many descendant states
 are decoded: two for a binary operator, one for a unary function, and zero for
 a leaf.}
@@ -149,7 +147,7 @@ reconstruction error with 2,000 training expressions than the sequential VAE
 obtains with 12,000, and effective operation in a 32-dimensional latent space.
 On the Nguyen benchmark, latent-space random search reconstructs more equations
 than the manually specified probabilistic-grammar baseline, while EDHiE adds an
-evolutionary search over the learned space. For the proposed benchmark, HVAE
+evolutionary search over the learned space. For the synthetic benchmark, HVAE
 could therefore replace uniform formula sampling with a domain-shaped prior.
 Its symbol library would include $\operatorname{LAG}(j,\ell)$, and each decoded
 tree would pass numerical-domain, stability, variable-coverage, and recurrence

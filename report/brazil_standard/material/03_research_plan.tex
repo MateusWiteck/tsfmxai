@@ -226,7 +226,7 @@ branches before model integration.
     \resizebox{0.98\linewidth}{!}{%
         \input{figures/research_plan_gantt}%
     }
-    \caption{Dependency-aware Gantt plan for the benchmark release on
+    \caption[Benchmark Development Schedule]{Dependency-aware Gantt plan for the benchmark release on
     30 November 2026. The explanation-ground-truth branch explicitly covers
     binary source--lag support, signed coefficients and realized local terms,
     automatic-differentiation gradients and gradient--input values, and
@@ -243,7 +243,7 @@ branches before model integration.
     \resizebox{0.77\linewidth}{!}{%
         \input{figures/project_dependency_graph}%
     }
-    \caption{Overall technical dependency graph for the project.  The retained
+    \caption[Project Dependency Graph]{Overall technical dependency graph for the project.  The retained
     symbolic mechanism drives trajectory generation, difficulty characterization,
     and structural, differential, and coalition-based explanation references.  The
     resulting API supports two consumers: synthetic pretraining priors and a
@@ -263,7 +263,7 @@ branches before model integration.
 >{\raggedright\arraybackslash}p{0.25\textwidth}
 >{\raggedright\arraybackslash}p{0.28\textwidth}
 >{\raggedright\arraybackslash}p{0.25\textwidth}@{}}
-\caption{Dependency-aware schedule for a usable benchmark by 30 November 2026.}
+\caption[Original Development Schedule]{Dependency-aware schedule for a usable benchmark by 30 November 2026.}
 \label{tab:weekly-plan}\\
 \toprule
 Dates & Main work & Deliverable & Acceptance criterion \\
@@ -361,7 +361,7 @@ report export. \\
 
 The final user should configure a generator once and evaluate multiple models
 without changing the data-generation or scoring code. Listing~\ref{lst:final-api}
-illustrates the intended public API. The adapter classes belong to the proposed
+illustrates the intended public API. The adapter classes belong to the planned
 library; internally, they translate the benchmark batch to the
 official input expected by each external package.
 

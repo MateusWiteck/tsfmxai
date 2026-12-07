@@ -108,7 +108,7 @@ may encode
     \draw[branch] (mul) -- (lagone);
     \draw[branch] (sin) -- (lagthree);
 \end{tikzpicture}
-\caption{Example unary--binary tree for
+\caption[Unary--Binary Expression Tree]{Example unary--binary tree for
 $u_n=0.7u_{n-1}+\sin(u_{n-3})$. Binary nodes have two children, the unary
 \texttt{SIN} node has one child, and the leaves contain a constant or a lagged
 sequence term.}
@@ -135,7 +135,7 @@ This avoids treating an algebraically equivalent expression as wrong merely
 because its tokens differ. Beam candidates can likewise be ranked by executing
 them and measuring how well they reconstruct the observed sequence.
 
-\paragraph{Contribution to the proposed benchmark.}
+\paragraph{Contribution to the synthetic benchmark.}
 This work supplies an expression-first formula sampler for the present thesis:
 sample a valid abstract syntax tree, retain that tree as the auditable
 mechanism, and execute it to obtain observations. The thesis can extend the

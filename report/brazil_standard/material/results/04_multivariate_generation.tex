@@ -6,10 +6,9 @@ local CPU and delivers batches of 16 examples, six channels, 96 context steps,
 and 96 future steps. After 16 warmup batches, 64 batches are measured at each
 per-channel KernelSynth probability. The measured quantity is elapsed delivery
 time divided by 64, with the consumer continuously requesting batches; it is
-not GPU stall or full training time. The executed experiment record is in
-\path{experiments/generator_model_evaluation/generator_selection/kernel_synth_hybrid_assessment/}.
+not GPU stall or full training time.
 \begin{table}[htbp]\centering
-\caption{Exploratory hybrid generator throughput on one local CPU run.}
+\caption[Hybrid Generator Throughput]{Exploratory hybrid generator throughput on one local CPU run.}
 \label{tab:hybrid-kernelsynth-throughput}
 \begin{tabular}{rrr}\hline
 Configured KernelSynth probability & Realized channel fraction & Seconds/batch \\\hline
@@ -37,11 +36,9 @@ delivery with eight workers, 16 six-channel examples per batch, 16 warmup
 batches, and 64 measured batches per topology. Each of the 16 systems supplies
 one newly generated 192-step trajectory and one window. The generator uses
 one to three AST operators, lag cap 16, and treatments drawn independently of
-the topology (50\% Shao--Wu, one sixth Jacobian, one third Heaps). The complete executed
-configuration and timing record are in
-\path{experiments/multivariate_generation/07_ast_batch_96_96/}.
+the topology (50\% Shao--Wu, one sixth Jacobian, one third Heaps).
 \begin{table}[htbp]\centering
-\caption{AST-only online batch delivery at the prospective 96/96 shape.}
+\caption[AST Batch Delivery by Topology]{AST-only online batch delivery at the prospective 96/96 shape.}
 \label{tab:ast-batch-96-throughput}
 \begin{tabular}{lrr}\hline
 Topology & Seconds/batch & Batches/s \\\hline

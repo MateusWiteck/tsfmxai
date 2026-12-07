@@ -19,3 +19,5 @@ The authors train forecasting models from random initialization on separately co
 ## Limitation for our study
 
 Equal corpus size answers a question about data utility under controlled exposure. It does not measure the total cost of generating each corpus.
+
+- PDF p. 3, Table 1: KernelSynth has the lowest CRPS among the 11 individual generators for Moirai-Small (0.734) and Chronos-T5-Mini (0.936). It is not best on every metric: SDE has lower MASE for Chronos-T5-Mini (1.282 versus 1.290). This supports the qualified single-generator CRPS claim, not universal superiority.

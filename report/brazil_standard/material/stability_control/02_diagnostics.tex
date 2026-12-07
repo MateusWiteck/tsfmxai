@@ -16,15 +16,13 @@ computational cost.
 
 The evaluator constructs the history according to each family, generates one
 path up to the largest horizon, and reuses its prefixes. No generated prefix
-is discarded before these observations: the original, bounded-domain, and
+is discarded before these observations: the original, Jacobian, and
 Shao--Wu families draw their initial histories directly, while Heaps draws
 from its joint stationary law. It stops at the first
 non-finite value or magnitude greater than 100, retaining that failing value.
 The event remains counted at every later horizon, including a failure at the
 last requested step. Every attempted mechanism stays in the denominator.
-For multivariate use, any failing channel flags the system. These rules are
-implemented in \path{src/tsfmxai/evaluation/stability.py} and
-\path{src/tsfmxai/evaluation/generator_tradeoff.py}.
+For multivariate use, any failing channel flags the system.
 
 An amplitude threshold is an operational safeguard: Gaussian innovations have
 unbounded support and can cross any finite threshold even under a stationary
@@ -78,5 +76,4 @@ denominator; exploded prefixes are ineligible for tail measurements.
 The notebook also reports eligible-only rates and sensitivity to
 $\delta_{\mathrm{flat}}\in\{\sigma_\varepsilon,2\sigma_\varepsilon,
 3\sigma_\varepsilon\}$. These thresholds and the reduction factor are
-configurable project choices. The implementation is in
-\path{src/tsfmxai/evaluation/tail_behavior.py}.
+configurable project choices.

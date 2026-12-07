@@ -67,7 +67,19 @@ clock. The arm stopped at the budget after 305,007 updates (237,599
 independent and 67,408 correlated) and 4,880,112 windows; observed batch wait
 was 3,319.1~s (9.22\% of active time), so it completed 8\% fewer updates than
 the arm without the head and 1.7\% more than LMC. Teacher targets covered all
-14,639,832 AST channels. All 25 remote SHA-256 entries matched. The record is
+14,639,832 AST channels. The batch wait of this arm is not generation
+time. The teacher targets are computed in the training process, serially,
+between fetching a prepared batch and the optimization step, so the GPU is
+idle while they are computed; the twelve workers keep generating in
+parallel, as in the arm without the head. Excluding the wait, an update
+takes about 107~ms in both arms, and the teacher adds about 11~ms per
+batch, which accounts for the 8\% fewer updates. This is a cost of the
+implementation rather than of the method: computing the targets in the
+data workers would overlap them with the optimization step. The Study~B
+contrasts between arms with and without the head therefore include this
+serial teacher cost, while in Study~A the targets were computed during
+corpus preparation, outside the clock, and the head adds about 1\% to the
+training time. All 25 remote SHA-256 entries matched. The record is
 \path{experiments/generator_model_evaluation/online_techniques/prior_own_head_study_b_20261125.md}.
 The model repository, private at publication, is
 {\def\UrlBreaks{\do\/\do\-}\url{https://huggingface.co/mateuswiteck/tsfmxai-chronos2-own-head-study-b-seed2021}}.
@@ -134,9 +146,9 @@ channels) and 2.3\% on Bahia (3 of 4). These are point estimates on inspected
 origins; their paired temporal-block intervals have not been computed. With
 the same exposure, the equation head changes the Study~A summary by $-0.9\%$
 on Ibirapuera and $-0.8\%$ on Bahia relative to the arm without it, a
-difference of the size one seed could produce. Under equal machine time, the
-principal head contrast has mixed signs: $+1.4\%$ on Ibirapuera and $-1.6\%$
-on Bahia.
+difference of the size one seed could produce. Under equal machine time on
+the original corpus, the head arm's error rises by 1.4\% on Ibirapuera and
+falls by 1.6\% on Bahia.
 
 \begin{table}[H]
 \centering\small
@@ -286,7 +298,7 @@ Complete pipeline: ours & 10.002 & 331,438 & 5,303,008 \\
 Complete pipeline: ours + head & 10.001 & 305,007 & 4,880,112 \\
 Complete pipeline: ours + head, balanced & 10.003 & 304,189 & 4,867,024 \\
 Complete pipeline: Heaps 90\%, $\sigma\div20$ + head & 10.001 & 298,729 & 4,779,664 \\
-Complete pipeline: Heaps 90\%, $\sigma\div20$, no head & \pending & \pending & \pending \\
+Complete pipeline: Heaps 90\%, $\sigma\div20$, no head & 10.001 & 335,878 & 5,374,048 \\
 Complete pipeline: ours + curriculum & \pending & \pending & \pending \\
 Complete pipeline: ours + both & \pending & \pending & \pending \\\bottomrule
 \end{tabular}
@@ -312,7 +324,7 @@ Complete pipeline: ours & 5,303,008 & 1.00 & 231.9 \\
 Complete pipeline: ours + head & 4,880,112 & 1.00 & 3,319.1 \\
 Complete pipeline: ours + head, balanced & 4,867,024 & 1.00 & 3,301.1 \\
 Complete pipeline: Heaps 90\%, $\sigma\div20$ + head & 4,779,664 & 1.00 & 3,478.4 \\
-Complete pipeline: Heaps 90\%, $\sigma\div20$, no head & \pending & \pending & \pending \\
+Complete pipeline: Heaps 90\%, $\sigma\div20$, no head & 5,374,048 & 1.00 & 236.3 \\
 Complete pipeline: ours + curriculum & \pending & \pending & \pending \\
 Complete pipeline: ours + both & \pending & \pending & \pending \\\bottomrule
 \end{tabular}
@@ -400,9 +412,9 @@ channel index with six trained positions, so it cannot read the seven ETTh or
 after the model refused the wider groups, every channel from the seventh on
 receives a zero index embedding and thus enters without an index, as in the
 unmodified Chronos-2. Under that rule the head arm changes the summary by
-$-0.1\%$, $+1.0\%$ and $+0.6\%$ relative to the same arm without the head, a
-tie with mixed signs; in Study~B the changes are $-0.6\%$, $-0.6\%$ and
-$+0.8\%$. Both head arms remain below the LMC arm of their study on all three
+$-0.1\%$, $+1.0\%$ and $+0.6\%$ relative to the same arm without the head
+in Study~A. In Study~B the changes are $-0.6\%$, $-0.6\%$ and $+0.8\%$.
+The original-corpus contrasts are close to zero on these benchmarks. Both head arms remain below the LMC arm of their study on all three
 datasets. There is one seed and no
 interval, and the two ETTh transformers share the same test period.
 
@@ -575,10 +587,10 @@ Ibirapuera, ETTh2 and Weather. The control shows that most of this gain
 comes from the generator. Without the head, the new generator lowers the
 error of the original arm without a head by 4.1\% on Ibirapuera and
 Weather and by 1.3\% on ETTh2, and raises it by 0.3--0.8\% on Bahia and
-ETTh1. On the same corpus, adding the head and channel index lowers the
-error on all five datasets, by 0.1\% (Weather) to 2.7\% (Ibirapuera); on
-Weather only 7 of 21 channels improve, and with only the first six channels
-the arm without the head is better there. The synthetic forecast loss of
+ETTh1. At matched exposure on this low-noise corpus, adding the head and channel
+index lowers the error on all five datasets, by 0.1\% (Weather) to 2.7\%
+(Ibirapuera). On Weather only 7 of 21 channels improve, and with only the
+first six channels the arm without the head is better there. The synthetic forecast loss of
 the two arms is nearly equal (4.982 without and 4.987 with the head). The
 balanced head on the new generator was also trained in Study~B (ten hours,
 298,729 updates, 9.7\% of the clock waiting for batches against 9.2\% on the
@@ -588,14 +600,57 @@ generator, which differs only in the generator, it lowers the error by
 3.0\% on Bahia. On Weather it is tied with the first six channels
 ($+0.3\%$) and 5.8\% lower over all 21 channels, so that gain comes from
 the channels that enter with a zero index. Its top-1 skeleton retrieval on
-the new generator is 5.8\%. The
+the new generator is 5.8\%. The Study~B control without the head on the
+new generator (335,878 updates, 0.66\% of the clock waiting for batches)
+separates generator and head under the time budget. Against the Study~B
+arm without a head on the original generator, it lowers the error on all
+five datasets: 3.6\% on Ibirapuera, 1.9\% on Bahia, 0.8\% on ETTh1,
+2.9\% on ETTh2 and 3.8\% on Weather over all channels (0.4\%, 3.5\% and
+0.1\% on the three benchmarks with the first six channels). Against the
+head arm on the same generator, which made 11\% fewer updates because
+the teacher ran serially in the training loop, its error is 3.2\% higher
+on Ibirapuera and 2.3\% higher on Weather over all channels, 1.5\% lower
+on Bahia, and within 0.5\% on ETTh1 and ETTh2; with the first six channels
+the two arms are within 1.0\% on the three benchmarks. The
 records are
 \path{experiments/generator_model_evaluation/offline_experiments/prior_own_head_balanced_study_a_20261126.md},
 \path{experiments/generator_model_evaluation/online_techniques/prior_own_head_balanced_study_b_20261127.md},
 \path{experiments/generator_model_evaluation/offline_experiments/prior_own_head_heaps90_noise005_study_a_20261130.md},
-\path{experiments/generator_model_evaluation/offline_experiments/prior_own_heaps90_noise005_nohead_study_a_20261201.md}
+\path{experiments/generator_model_evaluation/offline_experiments/prior_own_heaps90_noise005_nohead_study_a_20261201.md},
+\path{experiments/generator_model_evaluation/online_techniques/prior_own_head_heaps90_noise005_study_b_20261201.md}
 and
-\path{experiments/generator_model_evaluation/online_techniques/prior_own_head_heaps90_noise005_study_b_20261201.md}.
+\path{experiments/generator_model_evaluation/online_techniques/prior_own_heaps90_noise005_nohead_study_b_20261202.md}.
+
+\paragraph{Head embeddings on real data and decoder adaptation.} Three
+head checkpoints were also inspected on the real windows: the Study~A head
+with weight one, the Study~A balanced head, and the Study~B balanced head on
+the Heaps~90\%, $\sigma\div20$ generator. For each channel, the predicted
+root embeddings of all windows were normalized; a channel is called compact
+when BIC selects one Gaussian component after a five-dimensional PCA and the
+mean cosine to the channel centroid is at least 0.95. The number of compact
+channels falls from 21 to 11 to 1 of 46 (44 real channels and two synthetic
+controls), and the mean cosine to the centroid over the real channels falls
+from 0.970 to 0.939 to 0.910: the weight-one head predicts nearly the same
+vector for every window of a series, and the later heads vary more across
+windows. Variation can reflect level, seasonality or noise as well as a
+change of mechanism, so it does not establish identification. On synthetic
+$X_t=0.7X_{t-1}+\epsilon_t$ and $X_t=0.4X_{t-1}-0.3X_{t-4}+\epsilon_t$,
+choosing the nearer of the two teacher roots is correct in 0\%, 14\% and
+23\% of the AR(1) windows and in 100\%, 100\% and 92\% of the AR(1,4)
+windows. The teacher itself places the two roots at cosine 0.913, and the
+mean cosine of the predicted roots with the correct one stays between 0.43
+and 0.61. Decoding the predicted roots with the released skeleton decoder,
+whose memory is replaced by the single root vector, cannot validate any
+head: with the true teacher root as its only memory, the decoder already
+fails on both controls, which it recovers exactly with the full per-node
+memory. With predicted roots, 91--97\% of the real windows decode to the
+empty skeleton at the raw scale. Interpreting predicted roots as equations
+would require a decoder trained on the root alone or retrieval from an
+equation bank. The notebooks are
+\path{experiments/generator_model_evaluation/online_techniques/10_equation_head_diagnostics.ipynb}
+and \path{11_equation_head_skeleton_frequencies.ipynb}, with variants
+\path{10b}/\path{11b} (balanced) and \path{10c}/\path{11c} (Study~B,
+Heaps~90\%) in the same directory.
 
 \begin{table}[H]
 \centering\small\setlength{\tabcolsep}{3.5pt}
@@ -620,9 +675,11 @@ Heaps 90\%, $\sigma\div20$ & none & -- & -- & 0.8882 & 1.1510 & 0.9778 & 0.9402 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{figures/generated/head_losses_all_runs.pdf}
-\caption{Synthetic validation of the equation-head runs in Studies~A and~B,
-each on its own fixed validation corpus (64 examples per point). The dashed
-run uses the changed generator, so its curves are on different data.}
+\caption{Synthetic validation in Studies~A and~B, including the low-noise
+auxiliary runs and their no-head controls. Each run uses its own fixed
+validation corpus (64 examples per point); controls appear only in the
+forecast-loss panels. Dashed curves use Heaps~90\% and reduced noise.
+Dotted lines mark each run's optimizer-stage boundary.}
 \label{fig:head-losses-all-runs}
 \end{figure}
 

@@ -45,7 +45,7 @@
 % ===================== heads =====================
 \card{fh}{11.4}{0.3}{3.3}{1.7}{black}{FORECAST HEAD}
 \begin{scope}[shift={(12.15,0.95)}, scale=0.62]\forecasticon{0}{0}\end{scope}
-\card{eh}{11.4}{-1.6}{3.3}{1.7}{black}{EQUATION HEAD}
+\card{eh}{11.4}{-1.6}{3.3}{1.7}{black}{AUXILIARY HEADS}
 \vectoricon{11.7}{-1.35}{accent}
 \node[font=\scriptsize, align=center] at (13.75,-0.95) {estimates\\$\hat s_3$, $\log\hat\sigma_3$};
 \draw[flow] (enc.east |- fh) -- (fh.west);
@@ -55,13 +55,13 @@
 \card{why}{4.3}{-4.15}{6.4}{2.05}{black}{WHY A CHANNEL EMBEDDING}
 \node at (7.5,-2.95) {\mbox{$x_{3,t}=a\,x_{3,t-1}+b\,x_{1,t-3}+\varepsilon_t$}};
 \node[font=\scriptsize, align=center, text width=6.0cm] at (7.5,-3.6)
-  {The equation names channels 3 and 1, but group attention has no positional encoding: the embedding tells the encoder which channel is which.};
+  {The embedding identifies each channel, so the model can distinguish the equation's source variables.};
 % the auxiliary target of the equation head is the teacher vector of this equation
 \draw[oursflow, dashed] (why.east |- 0,-3.12) -| node[pos=0.75, right, conn, text width=2.6cm, align=left]{target: teacher vector $s_3$ of this equation} (eh.south);
 
 % ===================== legend (free bottom-left corner) =====================
 \node[anchor=north west, font=\scriptsize, text=black!70, align=left, text width=3.7cm] at (0,-2.2)
-  {\tikz\draw[oursflow] (0,0) -- (0.5,0);\ \textbf{orange}: added by this project (channel embedding, equation head)\\[3pt]
+  {\tikz\draw[oursflow] (0,0) -- (0.5,0);\ \textbf{orange}: added by this project (channel embedding, auxiliary heads)\\[3pt]
    \tikz\draw[attn] (0,0) -- (0.5,0);\ \textbf{blue}: attention directions and forecast};
 \end{tikzpicture}
 \end{document}

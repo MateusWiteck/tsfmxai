@@ -8,21 +8,7 @@ second geometric mean. Both candidates used the Study~A exposure of
 retaining $p=0.50$: it scores lower on four datasets and its aggregate
 error is about 0.95\% lower. The comparison uses one training seed.
 
-\begin{table}[H]
-\centering\small\setlength{\tabcolsep}{4pt}
-\caption{Retrospective comparison of KernelSynth mixtures across all five
-real datasets. Lower relative MAE is better.}
-\label{tab:preliminary-selection}
-\begin{tabular}{lrr}\toprule
-Dataset & $p=0.25$ & $p=0.50$ \\\midrule
-Ibirapuera & 0.9565 & 0.9265 \\
-Bahia & 1.1503 & 1.1417 \\
-ETTh1 & 0.9839 & 0.9752 \\
-ETTh2 & 0.9495 & 0.9522 \\
-Weather & 0.9668 & 0.9645 \\midrule
-Equal-weight geometric mean & 0.9987 & 0.9892 \\\bottomrule
-\end{tabular}
-\end{table}
+
 
 Table~\ref{tab:preliminary-wape-vs-lmc} expresses the same development
 evaluation as absolute percentage error. Because the solar channel is zero at
@@ -38,24 +24,23 @@ figures are descriptive and come from one training seed without an uncertainty i
 
 \begin{table}[H]
 \centering\small\setlength{\tabcolsep}{4pt}
-\caption{WAPE (\%) of the preliminary candidates and of Study~A LMC (same
+\caption[Preliminary Priors: Channel-Level WAPE]{WAPE (\%) of the preliminary candidates and of Study~A LMC (same
 exposure, 445,433 updates) on the 2019 development origins. Lower is better.
 The change is the relative difference of the $p=0.50$ error with respect to
 LMC.}
 \label{tab:preliminary-wape-vs-lmc}
-\begin{tabular}{llrrrr}\toprule
-Dataset & Channel & A: LMC & $p=0.25$ & $p=0.50$ & Change, $p=0.50$ vs LMC \\\midrule
+\begin{tabular}{lp{0.24\linewidth}rrrr}\toprule
+Dataset & Channel & A: LMC & \shortstack{OURS\\$p=0.25$} & \shortstack{OURS\\$p=0.50$} & \shortstack{Change vs\\A: LMC} \\\midrule
 Ibirapuera & O$_3$ & 60.54 & 55.01 & 55.08 & $-9.0\%$ \\
  & NO & 148.85 & 148.96 & 136.67 & $-8.2\%$ \\
  & NO$_2$ & 61.99 & 55.80 & 54.66 & $-11.8\%$ \\
  & CO & 60.17 & 57.68 & 55.65 & $-7.5\%$ \\
  & PM$_{2.5}$ & 65.27 & 61.09 & 60.01 & $-8.1\%$ \\
- & Geometric mean of MAE ratios & & & & $-8.9\%$ \\\midrule
+ & MAE ratio (geometric mean) & & & & $-8.9\%$ \\\midrule
 Bahia & Demand & 7.92 & 6.70 & 6.96 & $-12.1\%$ \\
  & Wind & 44.15 & 42.90 & 42.85 & $-3.0\%$ \\
  & Solar & 19.62 & 22.52 & 21.97 & $+12.0\%$ \\
  & Inflow & 8.17 & 6.43 & 6.17 & $-24.5\%$ \\
- & Geometric mean of MAE ratios & & & & $-7.8\%$ \\\bottomrule
+ & MAE ratio (geometric mean) & & & & $-7.8\%$ \\\bottomrule
 \end{tabular}
 \end{table}
-

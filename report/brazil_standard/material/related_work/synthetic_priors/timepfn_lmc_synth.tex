@@ -42,8 +42,7 @@ and 160 channels. Sliding windows of length 192 are split into 96 context and
 96 forecast steps, yielding approximately 1.5 million multivariate training
 examples. Independent-channel examples amount to approximately 25\% of the
 correlated corpus. Training begins with independent channels and later
-introduces correlated mixtures, forming a curriculum from univariate pattern
-recognition to cross-channel inference. After generation, training applies
+introduces correlated mixtures. After generation, training applies
 multiplicative Gaussian noise with mean 1 and standard deviation 0.1 as data
 augmentation; this noise is separate from the LMC mechanism in
 Eq.~\eqref{eq:lmc-synth}.
@@ -75,12 +74,10 @@ The paper reports about ten hours of pretraining on one NVIDIA L40S GPU; a
 compact prior-data-fitted network: many mechanism samples are generated
 offline, and one model amortizes forecasting over that prior.
 
-\paragraph{Relevance to the proposed benchmark.}
+\paragraph{Relevance to the synthetic benchmark.}
 The sampler constructs the composite kernel of every latent process and the
 mixing matrix $[\lambda_{j,a}]$, but its released Arrow record contains only
-the generated target and an arbitrary start timestamp.\footnote{Official
-LMC-Synth generator:
-\url{https://github.com/egetaga/TimePFN/blob/main/synthetic_data_generation/LMC_Synth.py}.}
+the generated target and an arbitrary start timestamp.
 An adaptation for this thesis must retain those objects, together with separate
 mechanism and trajectory seeds. It can then generate multiple trajectories
 from one fixed mechanism and obtain the exact cross-channel covariance
@@ -98,7 +95,7 @@ a binary latent--channel mask is normally dense; the weights, realized
 contributions, covariance, and horizon-specific Jacobian are more informative
 continuous references. Applying Eq.~\eqref{eq:gp-conditional-mean} to the
 block covariance in Eq.~\eqref{eq:lmc-covariance} provides that forecasting
-function and Jacobian. These explanation ground truths are proposed uses in
+function and Jacobian. These explanation ground truths are potential uses in
 the thesis rather than outputs evaluated by the TimePFN paper. LMC-Synth is
 therefore a useful stochastic complement to the thesis's sparse recurrence
 generators.

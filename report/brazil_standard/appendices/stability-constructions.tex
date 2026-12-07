@@ -1,0 +1,516 @@
+\section{Stability Construction Details}\label{app:stability-constructions}
+
+\subsection{Jacobian Contraction}
+
+The Jacobian method certifies contraction on an invariant bounded domain.
+We construct recurrences whose trajectories remain in a bounded domain and
+whose dependence on the initial history decreases geometrically under shared
+future innovations. The constructor scales a sampled sum/product AST using
+bounds on its output and on the Jacobian of the complete lag-state update.
+The resulting certificate applies to every history in the specified domain.
+
+\paragraph{State Representation and Domain}
+The sampler attaches
+coefficients to the lag leaves of a sampled AST. We specify the state domain
+$D=[-r_D,r_D]^L$ and an innovation bound $b_\varepsilon<r_D$.
+The initial history lies in $D$, and each innovation satisfies
+$|\varepsilon_t|\leq b_\varepsilon$.
+
+For the two-lag example
+\begin{equation}
+ x_{t+1}=0.2x_t+0.1x_tx_{t-1}+\varepsilon_{t+1},
+ \qquad F_{\mathcal T}(s_0,s_1)=0.2s_0+0.1s_0s_1,
+ \label{eq:jacobian-explanatory-recurrence}
+\end{equation}
+the state $\mathbf{s}_t=(x_t,x_{t-1})^\top$ contains the observations
+required for the next update. In general, the augmented state stores the
+$L$ most recent observations, with newest coordinate $s_0$, and evolves as
+\begin{equation}
+ \mathcal F_\varepsilon(\mathbf{s})=
+ \bigl(F_{\mathcal T}(\mathbf{s})+\varepsilon,
+       s_0,\ldots,s_{L-2}\bigr)^\top.
+ \label{eq:implemented-state-transition}
+\end{equation}
+This representation includes the recurrence and the shift of its memory,
+following the augmented-state formulation reviewed by
+\citet{laraba2016setinvariance}.
+
+\paragraph{Contraction of the Augmented State}
+The Jacobian of the two-lag update is
+\begin{equation}
+ J_{\mathcal F}(\mathbf{s})=
+ \begin{pmatrix}
+  \partial F_{\mathcal T}/\partial s_0 &
+  \partial F_{\mathcal T}/\partial s_1\\
+  1 & 0
+ \end{pmatrix}
+ =\begin{pmatrix}
+   0.2+0.1s_1 & 0.1s_0\\
+   1 & 0
+  \end{pmatrix}.
+ \label{eq:jacobian-explanatory-matrix}
+\end{equation}
+The first row describes the generated value; the remaining row copies the
+newest observation into the next memory position. Additive innovations have
+zero derivative with respect to the history and cancel when two updates use
+the same innovation.
+
+Let $\overline d_d$ bound $|\partial F_{\mathcal T}/\partial s_d|$ on $D$.
+For the example with $r_D=1$, these bounds are
+$(\overline d_0,\overline d_1)=(0.3,0.1)$. Since $D$ is convex and the
+sum/product drift is continuously differentiable, integrating its derivative
+along the segment between two histories bounds their finite output difference.
+
+For $L\geq2$, a memory-shift row has absolute row sum one. The ordinary
+infinity norm therefore cannot certify strict one-step contraction of the
+augmented state. We use fixed weights $w_d=q_w^d$, $q_w>1$, and the norm
+\begin{equation}
+ \|\Delta\mathbf{s}\|_{\mathbf w,\infty}
+ =\max_{0\leq d<L}\frac{|s_d-s'_d|}{w_d}.
+ \label{eq:jacobian-weighted-distance}
+\end{equation}
+A copied difference then decreases by the factor $q_w^{-1}$ in this norm,
+while the sensitivity of the new value to an older coordinate receives the
+corresponding weight $q_w^d$. Consequently,
+\begin{equation}
+ \sup_{\mathbf{s}\in D}\|J_{\mathcal F}(\mathbf{s})\|_{\mathbf w,\infty}
+ \leq\max\left\{\sum_{d=0}^{L-1}\overline d_d q_w^d,
+                       q_w^{-1}\right\}<1.
+ \label{eq:implemented-weighted-contraction}
+\end{equation}
+For $L=1$, only the new-value row is present. If $\gamma<1$ bounds this
+norm and both trajectories remain in $D$, shared future innovations give
+\begin{equation}
+ \|\mathbf{s}_{\tau+v}-\mathbf{s}'_{\tau+v}\|_{\mathbf w,\infty}
+ \leq\gamma^v
+       \|\mathbf{s}_{\tau}-\mathbf{s}'_{\tau}\|_{\mathbf w,\infty}.
+ \label{eq:jacobian-history-forgetting}
+\end{equation}
+Every coordinate difference tends to zero because the weights are fixed and
+finite. The trajectories themselves can continue to fluctuate under noise.
+This sufficient construction uses the relation between contraction and
+incremental stability developed by \citet{tran2019convergence}.
+
+\paragraph{Invariance and AST Bounds}
+The contraction bound applies throughout simulation if the update preserves
+$D$. With bounded innovations, a sufficient condition is
+\begin{equation}
+ \sup_{\mathbf{s}\in D}|F_{\mathcal T}(\mathbf{s})|
+       +b_\varepsilon\leq r_D.
+ \label{eq:jacobian-domain-containment}
+\end{equation}
+The copied lag coordinates already belong to the domain. Induction therefore
+gives containment for every subsequent state and every allowed innovation
+sequence. The invariant-set formulation follows
+\citet{laraba2016setinvariance}; the box and weighted norm specify our
+construction.
+
+We propagate value intervals and absolute derivative bounds from the AST
+leaves to its root. Addition combines the bounds additively; multiplication
+uses interval products and the product rule. These bounds cover the full
+domain but can be conservative when several leaves refer to the same input.
+The constructor scales the complete drift to satisfy both containment and
+the target derivative gain. The choice of $q_w$ independently controls the
+memory-shift gain. The executed AST retains the scaling coefficient.
+
+Scaling enforces both containment and contraction, but changes the strength
+of the history-dependent signal. A worked calculation of the drift scale
+and memory-shift gain is provided in
+Appendix~\ref{app:jacobian-calculation}.
+
+\paragraph{Initialization and Effect on the Prior}
+The current constructor is univariate and excludes an explicit time terminal.
+It draws the initial history uniformly within $D$ and generates subsequent
+observations with bounded uniform innovations, checking each value for
+finiteness and domain containment. Enlarging the domain requires recomputing
+the bounds and scale.
+
+For a fixed mechanism, contraction on the bounded invariant domain with
+i.i.d. innovations gives a unique stationary distribution under the
+conditions of \citet{diaconis1999iterated}. Uniform initialization generally
+differs from that distribution and can produce a transient, during which
+containment and forgetting still hold. Stationarity from the first generated
+observation requires a joint stationary draw independent of future innovations.
+
+Scaling changes the dynamics represented by the prior. At $q_w=1.25$,
+offset $d=15$ receives weight $1.25^{15}\approx28.42$ in the derivative
+bound, potentially requiring substantial attenuation of long-lag equations.
+With the innovation scale fixed, this can weaken the signal carried by the
+history. The amplitude and tail diagnostics measure the resulting variation.
+Failure of this sufficient contraction test does not establish instability
+under other criteria.
+
+
+\subsection{Shao--Wu Factor Saturation}
+
+The generator applies the hyperbolic tangent to lag factors inside
+nonlinear products: $z_1z_2$ becomes $\tanh(z_1)\tanh(z_2)$.
+A term containing only a coefficient and one lag remains linear.
+The final mechanism records a global moment contraction certificate.
+Historical ablations of other placements remain in the experiment archive.
+
+\paragraph{Geometric Moment Contraction}
+\label{sec:implemented-shao-wu-theory}
+We control nonlinear feedback by bounding the sensitivity of the update
+over all histories. The resulting construction admits a stationary solution
+and forgets its initial history under a coupling that shares future
+innovations between trajectories.
+
+\citet{shao2007spectral}
+formalize this comparison as \emph{geometric moment contraction} (GMC).
+For the second-moment version used here,
+\begin{equation}
+ \mathbb E\|\mathbf x_{\tau+v}-\mathbf x'_{\tau+v}\|_2^2
+ \leq C_{\mathrm{GMC}}\rho_{\mathrm{GMC}}^{v},
+ \qquad C_{\mathrm{GMC}}>0,\quad 0<\rho_{\mathrm{GMC}}<1.
+ \label{eq:implemented-gmc-forgetting}
+\end{equation}
+The expectation averages squared distances across repeated noise
+realizations. The upper bound decreases geometrically; individual
+distances can fluctuate from step to step. In the paper's stationary
+comparison the histories arise from independent past innovation sequences,
+and the future innovation values are shared. Theorem~5.1 also supplies
+forgetting bounds for fixed initial histories in its proof.
+
+\subparagraph{Theorem used for the factor mode.}
+Let $\mathbf{s}_t=(\mathbf x_t,\ldots,\mathbf x_{t-L+1})$ store the $L$
+historical vectors required for the next update, and write
+\begin{equation}
+ \mathbf x_{t+1}=\mathcal R_{\mathcal T}(\mathbf{s}_t;
+                                      \boldsymbol\varepsilon_{t+1})
+ =F_{\mathcal T}(\mathbf{s}_t)+\boldsymbol\varepsilon_{t+1}.
+ \label{eq:implemented-gmc-recurrence}
+\end{equation}
+Here $F_{\mathcal T}$ is the deterministic expression executed by the AST.
+We use the following specialization of
+\citet{shao2007spectral}
+to second moments:
+\begin{enumerate}
+\item The update rule is measurable and fixed over time. Its innovations
+are independent and identically distributed over time.
+\item The next observation has a finite second moment at some fixed
+reference history. We use the zero history:
+$\|\mathcal R_{\mathcal T}(\mathbf0;\boldsymbol\varepsilon)\|_{L^2}<\infty$,
+where $\|Z\|_{L^2}=(\mathbb E\|Z\|_2^2)^{1/2}$.
+\item For every pair of possible histories, the same-innovation comparison
+satisfies
+\begin{equation}
+\begin{split}
+ \|\mathcal R_{\mathcal T}(\mathbf{s};\boldsymbol\varepsilon)
+      -\mathcal R_{\mathcal T}(\mathbf{s}';\boldsymbol\varepsilon)\|_{L^2}
+ &\leq\sum_{d=0}^{L-1}a_d^{\mathrm{GMC}}
+                       \|\mathbf{s}_d-\mathbf{s}'_d\|_2,\\
+ a_d^{\mathrm{GMC}}&\geq0,\qquad
+ c_{\mathrm{GMC}}:=\sum_{d=0}^{L-1}a_d^{\mathrm{GMC}}<1.
+\end{split}
+\label{eq:implemented-gmc-condition}
+\end{equation}
+The vector $\mathbf{s}_d\in\mathbb R^N$ contains all channels at offset $d$.
+Each $a_d^{\mathrm{GMC}}$ is a sensitivity budget for one historical vector;
+their sum limits the combined feedback through all channels and lags.
+\end{enumerate}
+These conditions yield a causal strictly stationary solution with GMC:
+present and past innovations determine the solution, and its joint
+distributions are unchanged by time shifts. The finite histories supplied
+to the simulator have their own declared distribution, so early generated
+observations can show an initialization transient.
+
+\paragraph{Factor Saturation and Contraction Verification}
+The implementation
+samples a tree of sums and products with finite coefficients and positive
+lags, then transforms the AST and verifies its derivative and moment bounds.
+
+\subparagraph{Saturation of nonlinear factors.}
+When a product combines two lag-dependent factors, its lag leaves receive
+$\tanh$ before the product is evaluated. For example,
+$a x_t x_{t-1}+b x_{t-2}$ becomes
+$a\tanh(x_t)\tanh(x_{t-1})+b x_{t-2}$.
+This controls the magnitudes of the nonlinear factors and their derivatives.
+The last term keeps its linear dependence; its derivative is the finite
+coefficient $b$. Every output uses fixed parameters and i.i.d. Gaussian
+innovations with covariance $\sigma_\varepsilon^2 I$.
+
+\subparagraph{Propagation of AST bounds.}
+For each subtree $e$, let $A(e)$ bound its absolute value and let $D(e)$
+contain nonnegative absolute derivative bounds by source and lag.
+\begin{table}[H]
+\caption[AST Amplitude and Derivative Bounds]{Project rules for global size and derivative bounds. A zero
+derivative contributes zero even when the other amplitude bound is infinite.
+The $\tanh$ row uses $|\tanh'(z)|\leq1$ and can overestimate the true derivative.}
+\label{tab:ast-global-bounds}
+
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Subexpression & Amplitude bound $A$ & Derivative bounds $D$\\
+\midrule
+Constant $c$ & $|c|$ & $0$\\
+Lag leaf & $+\infty$ & $1$ at its source/lag, $0$ elsewhere\\
+$\tanh(e)$ & $1$ & $D(e)$\\
+$e_1+e_2$ & $A(e_1)+A(e_2)$ & $D(e_1)+D(e_2)$\\
+$e_1e_2$ & $A(e_1)A(e_2)$ & $A(e_2)D(e_1)+A(e_1)D(e_2)$\\
+\bottomrule
+\end{tabular}
+
+\end{table}
+Saturation gives finite derivative bounds for nonlinear products. A linear
+term may retain unbounded amplitude because its derivative is finite and
+the theorem requires a finite output moment only at a reference history.
+
+\subparagraph{Global sensitivity scaling.}
+For offset $d$, stack all target-by-source derivative bounds into an
+$N\times N$ nonnegative matrix $\mathbf D_d$. Its largest singular value
+bounds the amplification of a change in that whole historical vector.
+Set
+\begin{equation}
+ \widetilde a_d=\|\mathbf D_d\|_2,\qquad
+ \widetilde c=\sum_d\widetilde a_d,\qquad
+ \eta_{\mathrm{GMC}}=
+ \eta_{\mathrm{safe}}\min\{1,g_\star/\widetilde c\}.
+ \label{eq:implemented-gmc-scaling}
+\end{equation}
+When $\widetilde c=0$, the minimum is defined as one. The defaults
+$g_\star=0.8$ and $\eta_{\mathrm{safe}}=0.95$ give a final summed budget
+$c_{\mathrm{GMC}}\leq0.76$. All output trees receive the same calculated
+root multiplier, stored as \texttt{GMC\_SCALE}. It is computed after
+sampling the structure and bindings. This changes the executed
+coefficients while preserving the lag support.
+
+Integrating the derivative bound along the line between two histories
+gives Eq.~\eqref{eq:implemented-gmc-condition}. The additive innovation
+cancels in that comparison because its numerical value is shared.
+Using a whole matrix for each lag accounts for feedback between channels.
+
+\subparagraph{Reference moment and certificate.}
+With the scaled drift $F_{\mathcal T}$, the Gaussian innovation law gives
+\begin{equation}
+ \|\mathcal R_{\mathcal T}(\mathbf0;\boldsymbol\varepsilon)\|_{L^2}
+ =\left(\|F_{\mathcal T}(\mathbf0)\|_2^2+
+                   N\sigma_\varepsilon^2\right)^{1/2}<\infty.
+ \label{eq:implemented-gmc-anchor}
+\end{equation}
+Thus the theorem's reference-moment condition is checked directly even
+when the drift is unbounded away from zero.
+\texttt{ShaoWuCertificate} stores the lag budgets, their sum, the reference
+moment, and the innovation moment. Its guarantee is identified as
+geometric moment contraction.
+
+For example, the example drift $0.3\tanh(x_t)\tanh(x_{t-1})$ has two
+derivative bounds of $0.3$. Applying the default safety factor gives
+\begin{equation}
+ x_{t+1}=0.285\tanh(x_t)\tanh(x_{t-1})+\varepsilon_{t+1},
+ \qquad \varepsilon_{t+1}\sim\mathcal N(0,0.05^2).
+ \label{eq:implemented-gmc-example}
+\end{equation}
+The final total sensitivity bound is $0.57<1$ and the reference moment is
+finite. This is a worked project construction using the cited theorem.
+
+\paragraph{Initialization and Independent Innovations}
+Both standard modes draw their initial $N\times L$ history directly from
+$[-r_0,r_0]$, then generate the requested observations with independent
+Gaussian innovations. The initial values are retained as a separate history
+in the returned array; the subsequent entries are recursively generated.
+Dataset windows and diagnostics use the recursively generated entries.
+
+The two standard transformations admit the configured sums/products through
+their respective checks; a numerical verification failure is reported.
+Legacy all-lag saturation and unsaturated sampling remain available for
+reproducing earlier experiments. The unsaturated sampler rejects the entire
+candidate mechanism when its conservative global derivative bound is
+infinite, then samples a new skeleton, coefficients, and lags with a
+deterministically derived attempt seed. This retry cost belongs to mechanism
+sampling. A recorded zero-rejection rate for a standard mode describes the
+chosen prior and execution.
+
+Gaussian innovations have unbounded support. A finite amplitude threshold
+can therefore be crossed even by a process with a uniform second-moment
+bound or a stationary law. Tail flatness, low amplitude, and their observed
+changes remain empirical diagnostics.
+
+\subparagraph{Independent innovations and the interpretation of convergence.}
+\label{sec:implemented-shao-wu-independent-noise}
+The GMC comparison shares the actual numerical innovation at each future
+step. Independent dataset trajectories receive distinct initialization and
+innovation streams, derived from the root seed and trajectory index.
+
+For the factor mode, the contraction and moment assumptions imply
+forgetting of initialization and convergence in distribution to a common
+stationary law. \citet{wu2004iterated}
+give the underlying random-iteration result. Applying it separately to two
+independent runs gives
+\begin{equation}
+ \operatorname{Law}(\mathbf x_{\tau+v})\Rightarrow\pi_{\mathrm{GMC}},
+ \qquad
+ \operatorname{Law}(\mathbf x'_{\tau+v})\Rightarrow\pi_{\mathrm{GMC}}.
+ \label{eq:implemented-gmc-independent-laws}
+\end{equation}
+Independent trajectories can have different values while their laws
+approach the same regime. For independent stationary copies, direct
+expansion of the square yields
+\begin{equation}
+ \mathbb E\|\mathbf x_t-\mathbf x'_t\|_2^2
+ =2\sum_{k=1}^{N}\operatorname{Var}_{\pi_{\mathrm{GMC}}}(x_{k,t}).
+ \label{eq:implemented-gmc-independent-distance}
+\end{equation}
+
+
+\subsection{Heaps Stationary VAR Construction}
+
+\paragraph{Desired Property and Mathematical Conditions}
+We generate stationary Gaussian VAR trajectories by combining stable
+coefficients with a joint stationary draw of the initial lag history.
+For each fixed mechanism, the resulting finite-dimensional distributions
+are invariant under time shifts from the first generated observation.
+
+\subparagraph{Parameterization and attribution.}
+The constructor uses Heaps' symmetric parameterization and reconstruction
+procedure, which build on the earlier mapping of
+\citet{ansley1986reparameterizing}. Here, \emph{symmetric} describes the matrix
+square roots used in that procedure. The reconstructed coefficient matrices
+can be asymmetric: the influence of series $j$ on series $k$ can differ from
+the influence in the opposite direction. Our generator uses this construction
+with a project-defined sampling distribution.
+
+\subparagraph{Published result used.}
+\citet{heaps2023stationarity} parameterizes
+stationary Gaussian VAR($L$) models through intermediate parameters with
+simple constraints. A \emph{partial autocorrelation} describes the remaining
+linear association between two observations after accounting for the
+observations between them. For several series, these associations are
+represented by matrices $\mathbf P_\ell^{\mathrm{PAC}}$ built from standardized
+prediction errors. Every singular value of each matrix must be below one.
+A singular value measures how strongly a matrix scales a direction in its
+input space; this condition therefore limits all directions together.
+
+Equation~\eqref{eq:heaps-pac-map} obtains these matrices from freely chosen
+$\mathbf U_\ell$ by mapping each singular value $u\geq0$ to
+$u/\sqrt{1+u^2}<1$. Given these admissible partial autocorrelations and a
+positive-definite innovation covariance $\Sigma_\varepsilon$, the paper's
+reverse covariance and coefficient recursions recover stationary VAR
+coefficients. Positive definiteness means that every nonzero linear
+combination of the innovation components has positive variance.
+
+The resulting causal VAR satisfies $\rho(\mathbf B)<1$: every eigenvalue of
+the companion matrix $\mathbf B$ has magnitude below one. This matrix
+advances the entire lag history by one step. Its powers tend to zero, so
+the effect of changing the initial history disappears when future
+innovations are held equal. Together with independent Gaussian innovations,
+this gives a unique causal stationary law. Drawing the initial history from
+that law also makes the finite generated trajectory stationary from its start.
+
+\paragraph{Implementation and Stationary Initialization}
+The construction proceeds as follows.
+
+\subparagraph{Free-parameter sampling.}
+We sample the order $L$, one square
+matrix $\mathbf U_\ell$ per lag, and the stationary mean. The recorded
+comparison uses orders uniformly drawn from 1--12, independent normal
+matrix entries with standard deviation 0.45, and a mean fixed at zero.
+The sampler fixes $\Sigma_\varepsilon=0.05^2 I$ from the configured innovation
+scale. The lower-level constructor also accepts a user-specified
+positive-definite covariance, including correlations between series.
+These sampling choices determine which mechanisms occur most often.
+
+\subparagraph{Coefficient reconstruction.}
+The implementation applies the singular-value map using a singular-value
+decomposition. The coefficient reconstruction follows the Appendix's two
+recursions: it first recovers prediction-error covariances, then reconstructs
+the coefficient matrices $\mathbf C_\ell$ and lagged covariances. This is
+necessary because the combined effect of all coefficients determines
+stability. The intermediate partial autocorrelations provide coordinates
+in which that joint restriction is already satisfied. For one series and
+one lag, the result is an AR(1) coefficient satisfying $|c_{1,1,1}|<1$;
+the sign of the sampled scalar parameter is preserved.
+
+\subparagraph{AST construction and covariance verification.}
+The final coefficients are converted to one linear AST per target, including
+the intercept required by the selected stationary mean. The constructor
+forms the joint lag-state covariance $\mathbf V$ from the reconstructed
+autocovariances and checks
+\begin{equation}
+ \mathbf V=\mathbf B\mathbf V\mathbf B^\top+\mathbf Q,
+ \label{eq:implemented-heaps-lyapunov}
+\end{equation}
+where $\mathbf Q$ inserts $\Sigma_\varepsilon$ into the newest lag block.
+The equation balances the covariance propagated from the previous state
+with the covariance introduced by the next innovation. For a stable
+$\mathbf B$, its solution is
+$\mathbf V=\sum_{v=0}^{\infty}\mathbf B^v\mathbf Q(\mathbf B^\top)^v$.
+Independent numerical checks require a companion spectral radius below one,
+partial-autocorrelation singular values below one, positive-definite
+$\mathbf V$, and a relative Lyapunov residual below $10^{-8}$. The residual
+is the Frobenius norm of the difference between the two sides of
+Equation~\eqref{eq:implemented-heaps-lyapunov}, divided by the Frobenius norm
+of $\mathbf V$. It checks reconstruction accuracy in floating-point
+arithmetic. A mechanism failing these checks raises an error.
+
+\subparagraph{Project extension: period-spaced lags.}
+After reconstructing a stable dense VAR($p$), our implementation can place its
+coefficient matrices at lags $s,2s,\ldots,ps$, leaving the other lag matrices
+zero. This spacing is our extension of the implemented generator, not a
+sampling rule attributed to \citet{heaps2023stationarity}. The recurrence
+separates into $s$ interleaved residue classes, each obeying the original
+stable VAR($p$). Therefore its stability is preserved; the expanded
+companion matrix and its stationary covariance are checked by the same
+numerical certificate. A seasonal lag-state covariance is assembled from the
+base autocovariances at separations divisible by $s$, with zero covariance
+between residue classes. The 16-lag ceiling permits
+$\sum_{p=1}^{16}\lfloor16/p\rfloor=50$ order--spacing pairs: 16 consecutive
+supports ($s=1$), 15 isolated nonconsecutive lags ($p=1,s\geq2$), and 19
+periodic supports with at least two lags ($p,s\geq2$). In the mixed sampler,
+we assign these classes probabilities 0.4, 0.2, and 0.4, then draw a pair
+uniformly within the chosen class. Thus each individual consecutive support
+has probability $0.4/16$, each isolated support $0.2/15$, and each periodic
+support $0.4/19$, conditional on choosing Heaps. This explicitly balances
+ordinary dense ARs, isolated delayed effects, and recurring seasonal effects;
+it is a declared project prior, not fitted to forecasting outcomes. The pair $(p,s)=(3,7)$
+would give lags $7,14,21$, but requires a maximum lag of at least 21 and is
+therefore outside the current 16-lag training vocabulary.
+
+\subparagraph{Joint initialization and simulation.}
+The entire initial lag history is drawn jointly from the corresponding
+Gaussian stationary distribution, using a Cholesky factor of $\mathbf V$.
+This factor transforms independent standard-normal draws into correlated
+values with the required covariance. Sampling all initial values together
+preserves both cross-series and cross-lag correlations. The recurrence then
+runs immediately with fresh Gaussian innovations independent across time
+and independent of the initial history. Each innovation vector has covariance
+$\Sigma_\varepsilon$. No preliminary simulation is needed for this
+initialization; stationarity holds in exact arithmetic, subject to the
+reported numerical checks. This treatment of initial observations follows
+\citet{heaps2023stationarity}.
+
+\subparagraph{Scope of the implementation and evaluation.}
+The implementation supports several series and lags; VAR(1) is the single-lag
+case. The main trade-off experiment uses one series, while the unit tests
+also check multivariate covariance reconstruction, agreement between the
+AST and the matrix equation, and joint stationary initialization. The final
+equations expose signed linear coefficients and variable--lag support.
+Nonlinear products belong to the preceding AST families. Gaussian innovations
+have unbounded support, so stationary trajectories can still cross a finite
+amplitude threshold. The explosion diagnostic measures these realized
+events, and the low-amplitude diagnostic separately measures paths that
+remain small within the observed window.
+
+\paragraph{Limitations of the Mixed-Generator Integration}
+The standalone Heaps implementation is a linear multivariate VAR and can
+represent additive cross-series effects. The mixed-channel training generator
+currently instantiates it as a separate scalar AR for each Heaps channel.
+Thus a Heaps channel cannot read another channel, although other channel
+families may read its past. This restriction is specific to our integration;
+the absence of products between lags follows from the linear VAR family
+itself. Nonlinear multiplicative interactions require a separate stability
+construction and are represented by other families in the mixture.
+
+An earlier mixed-sampler implementation constructed a preliminary
+combinatorial AST for convenience, used only its lag values, and discarded its
+operators and coefficients when building Heaps. That extra tree was never the
+equation generating the trajectory. The current sampler removes that path:
+it draws the lag support directly, stores a placeholder in the raw-equation
+field, and retains only the reconstructed Heaps equation as a valid teacher
+target. This change also makes the combinatorial prior explicit. In a
+100-system, six-channel numerical sweep after the change, all 600 Heaps
+certificates held and all 96/96 generated windows were finite. The maximum
+observed companion spectral radius was 0.99991. These checks support the
+implementation's stability certificate; Gaussian innovations remain
+unbounded, so no finite amplitude threshold is guaranteed never to be crossed.

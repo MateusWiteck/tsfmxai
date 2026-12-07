@@ -1,19 +1,14 @@
-\clearpage
-\subsection{Stability and Quality Control of Generated Series}
+\subsection{Stability Controls}
 \label{sec:generator-stability}
-
-The shared AST representation can express mechanisms with very different
-feedback and amplitude behaviour. This chapter defines the properties sought,
-the diagnostics used to assess generated paths, and the controlled generation
-policies. Each method presents its mathematical conditions before explaining
-how the implementation checks them. The original AST supplies the reference;
-bounded-domain contraction, nonlinear product saturation, and stationary VAR
-construction impose different restrictions.
-
-\input{material/stability_control/01_properties}
-\input{material/stability_control/02_diagnostics}
-\input{material/stability_control/03_original_baseline}
-\input{material/stability_control/04_domain_contraction}
-\input{material/stability_control/05_shao_wu}
-\input{material/stability_control/06_heaps}
-\input{material/stability_control/07_comparison}
+We use Shao--Wu \citep{shao2007spectral}, Heaps'
+stationary parameterization \citep{heaps2023stationarity}, and Jacobian-based
+contraction on a bounded invariant domain \citep{tran2019convergence} to
+control recursive amplification in the sampled equations. These methods
+restrict feedback so that mechanisms can generate usable training series,
+under their respective noise and initialization assumptions. Their guarantees
+differ: Gaussian innovations can still cross a finite amplitude threshold.
+In our study, all three controls eliminated observed explosions over the
+evaluated horizons, although they increased the frequency of near-zero
+trajectories. The construction rules and assumptions are detailed in
+Appendix~\ref{app:stability-methods}, and the full trajectory diagnostics in
+Appendix~\ref{app:stability-diagnostics}.

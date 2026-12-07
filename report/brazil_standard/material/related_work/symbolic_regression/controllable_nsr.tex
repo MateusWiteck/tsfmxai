@@ -52,10 +52,7 @@ whether that operator is unary or binary. It then samples the concrete operator
 from configurable weights, opens the required child positions, and eventually
 fills all remaining positions with variables. This produces a complete prefix
 tree with a controlled operator budget rather than growing branches until an
-uncontrolled stopping event.\footnote{Official NSRwH implementation:
-\href{https://github.com/SymposiumOrganization/ControllableNeuralSymbolicRegression}
-{official NSRwH repository}; see \texttt{dataset/generator.py} and
-\texttt{configs/dataset\_configuration.json}.}
+uncontrolled stopping event.
 
 \paragraph{How the hypotheses are generated.}
 During pretraining, $\mathcal H$ is extracted from the known sampled expression
@@ -63,6 +60,9 @@ $e$. At inference, the same fields can be supplied by a scientist as complete,
 partial, or uncertain prior knowledge.
 
 \begin{table}[tbp]
+\caption[NSRwH Hypothesis Families]{The five hypothesis families used to condition NSRwH.}
+\label{tab:nsrwh-hypotheses}
+
 \centering
 \small
 \renewcommand{\arraystretch}{1.08}
@@ -81,8 +81,7 @@ Known constants & Numerical constant values paired with pointer tokens that
 identify where the decoder may place them. \\
 \bottomrule
 \end{tabular}
-\caption{The five hypothesis families used to condition NSRwH.}
-\label{tab:nsrwh-hypotheses}
+
 \end{table}
 
 Positive and negative candidate subtrees are enumerated with depth-first
@@ -191,13 +190,13 @@ successful mechanism recovery.
     \draw[flow] (fuse) -- (decoder);
     \draw[flow] (decoder) -- (candidates);
 \end{tikzpicture}
-\caption{NSRwH training pipeline. The same sampled tree supplies the numerical
+\caption[NSRwH Training Pipeline]{NSRwH training pipeline. The same sampled tree supplies the numerical
 observations and the structurally correct hypothesis tokens. At inference, the
 two encoder inputs steer a shared prefix-expression decoder.}
 \label{fig:nsrwh-pipeline}
 \end{figure}
 
-\paragraph{Contribution to the proposed benchmark.}
+\paragraph{Contribution to the synthetic benchmark.}
 NSRwH provides a design for controlled mechanism retrieval. The benchmark can
 derive $\mathcal H$ automatically from every retained generator tree, then
 evaluate recovery under complete, partial, deliberately missing, or partially

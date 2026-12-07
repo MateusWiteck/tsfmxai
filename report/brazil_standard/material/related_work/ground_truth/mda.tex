@@ -91,7 +91,7 @@ input length, output horizon, and number of variables used in the experiments.
 \begin{table}[htbp]
 \centering
 \small
-\caption{Exact transcription of Table~4 in
+\caption[MDA Dataset Configurations]{Exact transcription of Table~4 in
 \citet{almaghrabi2024multidimensional}: summary of the length of input data
 ($X$), the length of predicted output data ($Y$), and the number of variables
 ($V$) in the input sequence for each dataset.}
@@ -132,6 +132,4 @@ ablation removes variable attention, temporal attention, or dynamic
 representation learning and compares forecasting MAE/RMSE (Table~6).
 In the official implementation, these metrics are computed after selecting
 the last forecast step from each predicted sequence; the explanation evaluation
-therefore remains map-based.\footnote{Official MDA code:
-\url{https://github.com/sarah-almaghrabi/MDA-Multidimensional-Dynamic-Attention};
-the horizon selection is in \texttt{main.py}.}
+therefore remains map-based.
