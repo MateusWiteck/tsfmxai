@@ -1,6 +1,10 @@
 \chapter{Conceptual Background}\label{ch:background}
 
 \section{Synthetic forecasting priors}
+Time-series forecasting predicts future values from past observations.
+A window is a consecutive segment of a series; its observed history is the
+context, and its subsequent values are the forecast target. A context of
+96 steps therefore supplies 96 past observations per channel.
 A forecasting training example contains a history window and the subsequent
 values to be predicted. A synthetic prior defines the distribution from
 which these examples are sampled. Its configuration determines the
@@ -14,7 +18,8 @@ covariance combines several basic kernels. A periodic kernel, for example,
 relates observations separated by a cycle. LMC-Synth generates several
 channels as weighted sums of shared latent series, so a common signal can
 appear with different weights in different channels
-\citep{ansari2024chronos,taga2025timepfn}. A recurrence specifies how earlier
+\citep{ansari2024chronos,taga2025timepfn}. A recurrent channel is updated by an equation using a lag history, the past
+values available at the required delays. A recurrence specifies how earlier
 values enter the next update. These constructions expose a forecasting
 model to different temporal structures and different forms of information
 sharing across channels.
@@ -34,7 +39,8 @@ the direct structural reference contains the pairs $(Y,1)$ and $(X,2)$,
 assuming the corresponding coefficients are nonzero.
 The disturbance $\varepsilon_t$, also called an \emph{innovation}, is a
 random value we sample and add at each simulation step. Its distribution
-and scale are specified by the generator configuration.
+and scale are specified by the generator configuration. The innovation
+scale is its standard deviation, which controls the size of the added noise.
 An attribution assigns a score to an observed input for a particular
 forecast. A gradient measures sensitivity of that forecast to a small
 change in the input. Comparing attribution rankings with the structural
@@ -50,6 +56,12 @@ In the present generator, an expression records operators, numerical
 parameters, source channels, and lags. Its tree representation is executable,
 so the same equation can generate trajectories from different histories
 and random disturbances.
+
+The vocabulary is the set of permitted operators and inputs. A token is
+one element in a serialized expression. Autoregressive symbolic decoding
+predicts one token at a time, conditioned on the preceding tokens. An
+embedding is a fixed-length numerical representation of an expression; a
+frozen teacher encoder supplies such targets without changing its weights.
 
 Keeping this representation supports two operations. Reading its lagged
 inputs gives the structural reference for direct-dependency evaluation.
@@ -87,6 +99,6 @@ Benchmark~II, with particularly strong gains on covariate-informed tasks
 \citep{ansari2025chronos2}. These capabilities and results
 motivated our choice of Chronos-2 as the state-of-the-art forecasting
 architecture for evaluating synthetic priors. In the pretraining
-experiments we initialize this architecture from random weights to compare
-the training recipes. In the post-hoc explanation experiments we use a
+experiments, we initialize this architecture from random weights to compare
+the training recipes. In the post-hoc explanation experiments, we use a
 fixed pretrained checkpoint.

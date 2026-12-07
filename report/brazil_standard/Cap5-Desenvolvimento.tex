@@ -6,7 +6,7 @@ differentiable forecasting, and input attribution. The forecasting studies use C
 \citep{ansari2025chronos2} as a backbone or as a frozen reference forecaster,
 depending on the experiment.
 \section{Design and Implementation}
-The simulator assigns channels to KernelSynth or to explicit autoregressive
+The pipeline starts with the simulator introduced in this work, which assigns channels to KernelSynth or to explicit autoregressive
 recurrences and selects the permitted dependencies of each recurrent channel.
 It samples the corresponding equations and KernelSynth trajectories, then
 advances the coupled system synchronously. Each returned window contains
@@ -16,17 +16,10 @@ We distinguish the mechanism, trajectory, and window throughout the
 implementation. The mechanism records the equations and their parameters;
 a trajectory is one realization under a particular initial history and
 innovation sequence; and a window is the segment supplied to the model.
-Several windows can share a trajectory, and several trajectories can share
-a mechanism. Equal window counts can therefore expose the model to different
+Our training configuration generates a new mechanism and trajectory for
+each window to increase variety. LMC-Synth instead reuses a finite
+trajectory bank, so equal window counts can expose the model to different
 amounts of underlying data.
-
-Figure~\ref{fig:pipeline} follows the synthetic data and retained equations through training.
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth,height=0.75\textheight,keepaspectratio]{../diagrams/pdf/pipeline.pdf}
-\caption[Synthetic Pretraining Pipeline]{Training pipeline. The teacher and equation head are used in the variant with auxiliary supervision.}
-\label{fig:pipeline}
-\end{figure}
 
 The parameterizations and trajectory checks determine which examples reach
 the model. Their effects on the training distribution and generation cost
@@ -39,8 +32,19 @@ are evaluated alongside forecasting performance.
 \input{material/07_explanation_ground_truth_generation}
 
 \section{Testing and Evaluation}\label{sec:benchmark-evaluation}
-Training windows pair observed histories with future targets; equation-driven
-channels also provide the auxiliary labels described above. We evaluate the generator's temporal coverage and numerical behaviour,
+We evaluate synthetic pretraining through two complementary studies using
+the same Chronos-2 backbone trained from random initialization. Study~A
+matches the number of training examples and optimizer updates, comparing
+the training data under equal exposure, adapting the controlled-corpus
+comparison of \citet{nagpal2026mixdontpick}. Study~B matches a ten-hour machine
+budget, including data delivery and auxiliary-target computation, comparing
+the complete pipelines under equal time, following the budget-aware
+evaluation principle of \citet{kaddour2023notrainnogain}. Both studies assess zero-shot
+forecasting on five real datasets, with no fitting to those data. We also
+evaluate structural recovery by the equation head and, in a separate case
+study, compare post-hoc explanations with known generating dependencies.
+
+We evaluate the generator's temporal coverage and numerical behaviour,
 then compare synthetic training recipes through zero-shot forecasting on
 real data. A separate case study measures agreement between forecast
 attributions and the direct dependencies of known equations.

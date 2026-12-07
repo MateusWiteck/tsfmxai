@@ -1,6 +1,8 @@
 \subsection{Stability Controls}
 \label{sec:generator-stability}
-We use Shao--Wu \citep{shao2007spectral}, Heaps'
+Sampled recurrences can amplify values until trajectories explode or
+shrink towards near-zero amplitude. To control recursive amplification,
+we use established stability methods. Specifically, we use Shao--Wu \citep{shao2007spectral}, Heaps'
 stationary parameterization \citep{heaps2023stationarity}, and Jacobian-based
 contraction on a bounded invariant domain \citep{tran2019convergence} to
 control recursive amplification in the sampled equations. These methods

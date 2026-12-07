@@ -8,6 +8,14 @@ encoder instead maps the equation skeleton to a numerical target for the
 corresponding channel. The structural support and encoded skeleton serve
 distinct evaluation and training objectives.
 
+Figure~\ref{fig:pipeline} follows the synthetic data and retained equations through training.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=0.75\textheight,keepaspectratio]{../diagrams/pdf/pipeline.pdf}
+\caption[Synthetic Pretraining Pipeline]{Training pipeline. The teacher and equation head are used in the variant with auxiliary supervision.}
+\label{fig:pipeline}
+\end{figure}
+
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth,height=0.75\textheight,keepaspectratio]{../diagrams/pdf/chronos2_modification.pdf}
@@ -69,15 +77,3 @@ The original and balanced variants differ in the weight assigned to the
 structural loss. At inference, the auxiliary heads and teacher are unused.
 The loss-weight schedules and normalization conventions are detailed in
 Appendix~\ref{app:auxiliary-settings}.
-
-We evaluate synthetic pretraining through two complementary studies using
-the same Chronos-2 backbone trained from random initialization. Study~A
-matches the number of training examples and optimizer updates, comparing
-the training data under equal exposure, adapting the controlled-corpus
-comparison of \citet{nagpal2026mixdontpick}. Study~B matches a ten-hour machine
-budget, including data delivery and auxiliary-target computation, comparing
-the complete pipelines under equal time, following the budget-aware
-evaluation principle of \citet{kaddour2023notrainnogain}. Both studies assess zero-shot
-forecasting on five real datasets, with no fitting to those data. We also
-evaluate structural recovery by the equation head and, in a separate case
-study, compare post-hoc explanations with known generating dependencies.

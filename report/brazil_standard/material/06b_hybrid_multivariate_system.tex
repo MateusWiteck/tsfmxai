@@ -28,31 +28,38 @@ trajectories, $x_{j,t}=\sum_r w_{jr}z_{r,t}$, without defining direct lagged
 updates between the observed channels \citep{taga2025timepfn}.
 
 \begin{table}[htbp]\centering\small
-\caption[Training-Prior Configuration]{Configurations of the AST multiseries training prior. These settings
+\caption[Training-Prior Configuration]{Configurations of the AST multiseries training prior and adapted LMC-Synth baseline. These settings
 belong to the forecasting corpora, separately from the four-family stability
 experiment. The original and low-noise corpora share all settings except
 the self-only stabilization mixture and innovation scale.}
 \label{tab:training-prior-config}
-\begin{tabular}{p{.39\linewidth}p{.52\linewidth}}\toprule
-Setting & Training configuration \\\midrule
-Task & Six channels; 96 context and 96 target steps; batch 16 \\
-Channel family & KernelSynth probability 0.50; otherwise recurrence \\
-AST vocabulary & 1--6 binary operators; degree at most 4; lags 1--16 \\
-Sampled coefficient magnitude & 0.05--1, before stability transformations \\
-Dependencies & Random topology; at most two external sources; own-source sampling weight 3 per external-source weight 1 \\
-External-source channels & Shao--Wu; at least one external lag occurrence \\
-Self-only channels & Original: Jacobian/Heaps 50/50; low noise: 10/90 \\
-Innovation standard deviation & Original: $U(0.01,0.1)$; low noise: $U(0.0005,0.005)$ \\
-Trajectory reuse & One new system and trajectory per training window \\\bottomrule
+\begin{tabular}{p{.23\linewidth}p{.42\linewidth}p{.25\linewidth}}\toprule
+Setting & Proposed prior & LMC-Synth baseline \\\midrule
+Task & Six channels; 96 context and 96 target steps; batch 16 & Same \\
+Channel family & KernelSynth probability 0.50; otherwise recurrence & Independent KernelSynth stage, then latent mixing \\
+AST vocabulary & 1--6 binary operators; degree at most 4; lags 1--16 & Not applicable \\
+Sampled coefficient magnitude & 0.05--1, before stability transformations & Not applicable to latent mixing \\
+Dependencies & Random topology; at most two external sources; own-source sampling weight 3 per external-source weight 1 & Shared latent trajectories \\
+External-source channels & Shao--Wu; at least one external lag occurrence & No explicit observed-channel recurrence \\
+Self-only channels & Original: Jacobian/Heaps 50/50; low noise: 10/90 & Not applicable \\
+Innovation standard deviation & Original: $U(0.01,0.1)$; low noise: $U(0.0005,0.005)$ & Latent-generator settings; see Appendix~\ref{app:protocols} \\
+Trajectory reuse & One new system and trajectory per training window & Finite trajectory bank \\\bottomrule
 \end{tabular}
 \end{table}
+Both arms use six channels, 96 context and 96 target steps, and batch 16.
+The LMC-Synth baseline first supplies independent KernelSynth examples,
+then correlated examples formed by mixing latent trajectories; the proposed
+prior instead mixes channel families within each system. The baseline
+settings are detailed in Appendix~\ref{app:protocols}.
+
 In this integration, Shao--Wu is the only method used to stabilize equations
 with dependencies between series. Jacobian contraction and Heaps are applied
 only to channels that depend on their own history: the former controls
 potentially nonlinear expression trees, whereas the latter produces scalar
 linear autoregressions. The low-noise variant both reduces the innovation
 scale and increases the share of Heaps relative to Jacobian channels.
-Its results therefore describe the combined change in the training prior;
+Both changes were motivated by inspection of generated series in which
+patterns were difficult to identify. Its results therefore describe the combined change in the training prior;
 they do not isolate the effect of either factor. The initialization mixtures
 and construction details for each family are provided in
 Appendix~\ref{app:protocols}.

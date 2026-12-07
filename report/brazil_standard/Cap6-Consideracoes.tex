@@ -1,9 +1,14 @@
-\chapter{Final Considerations}\label{ch:conclusions}\label{sec:conclusion}
+\chapter{Conclusions}\label{ch:conclusions}\label{sec:conclusion}
+In this work, we propose a synthetic multivariate forecasting prior that
+combines KernelSynth with explicit recurrences and retains their equations.
+We evaluate synthetic pretraining, auxiliary equation supervision, and
+post-hoc explanation recovery against known dependencies.
+
 \section{Answers to the Research Questions}
 
 \textbf{RQ1. Does pretraining on synthetic series with explicit direct
  dependencies improve forecasting on real datasets?}
-OURS without auxiliary supervision yielded lower forecast error than the
+Our method without auxiliary supervision yielded lower forecast error than the
 adapted LMC-Synth baseline on all five evaluated datasets. Study~A, with
 matched exposure, reduced relative MAE by 7--10\%; Study~B, with matched
 machine time, reduced it by 2.0--4.6\%. These findings support the evaluated
@@ -16,7 +21,7 @@ remained above the seasonal baseline.
 \textbf{RQ2. Does using the generating equations as auxiliary
 supervision help the model forecast better?}
 On the low-noise corpus with a 90\% Heaps share among self-only channels,
-OURS with balanced auxiliary supervision reduced MAE by 0.1--2.7\% relative
+Our method with balanced auxiliary supervision reduced MAE by 0.1--2.7\% relative
 to its control in Study~A. Under the ten-hour Study~B budget, its effect
 was mixed across datasets, and serial teacher-target computation left it
 with 11\% fewer updates. The forecasting benefit therefore depended on the
@@ -36,7 +41,7 @@ The frozen equation teacher supplies representation targets without
 requiring symbolic decoding in the auxiliary objective.
 
 The generator also supported online pretraining with a fresh trajectory
-for every window. In Study~B, OURS without auxiliary supervision reduced
+for every window. In Study~B, our method without auxiliary supervision reduced
 batch waiting by approximately $18\times$ relative to LMC-Synth and completed
 10--12\% more updates within the same budget. All three stabilization
 methods eliminated observed explosions in the stability study, avoiding

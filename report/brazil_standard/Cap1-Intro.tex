@@ -29,7 +29,7 @@ predict another. At a solar plant, for example, two sensors may move
 together because they share a daily cycle. An earlier reading may also
 carry information about a later response in another channel. Available
 pretraining collections are predominantly univariate, which led
-Chronos-2 to rely on synthetic data for its multivariate training tasks
+Chronos-2, a time-series foundation model, to rely on synthetic data for its multivariate training tasks
 \citep{ansari2025chronos2}. After testing Chronos-2-Synth, a variant trained
 only on synthetic data, the authors suggested that ``with further research,
 real data may not even be required for effective pretraining''
@@ -49,7 +49,7 @@ to specify equations or sample new systems automatically, varying temporal
 and cross-variable dependencies while retaining the corresponding
 explanation references.
 
-We address these two problems with one generator. Sampling and executing
+We address the previous two problems with one generator. Sampling and executing
 multivariate equations produces histories and future targets for pretraining.
 The generator and its sampling recipe define the synthetic prior. Keeping
 the equations also gives us the source channels and lags for controlled
@@ -93,7 +93,8 @@ In recursive simulation, however, each generated value becomes a future
 input. Repeated amplification can make a sampled equation unusable, so
 stability and initialization are part of designing the training distribution.
 
-The AST multiseries prior combines diverse univariate patterns with lagged equations. KernelSynth
+An abstract syntax tree (AST) represents an equation as a tree of operators
+and their inputs. The AST multiseries prior combines diverse univariate patterns with lagged equations. KernelSynth
 supplies single-channel patterns, and equation-driven channels read selected
 values from their own history or from other channels. A sampled equation
 can, for example, make the next power value depend on irradiance two steps
@@ -124,10 +125,12 @@ dependencies improve forecasting on real datasets?}
 supervision help the model forecast better?}
 
 To answer these questions, we aim to build a stable, reproducible
-multivariate generator with configurable lagged dependencies. For RQ1, we
+multivariate generator with configurable lagged dependencies. Our objectives
+are to evaluate its forecasting performance and the benefit of auxiliary
+equation supervision. To answer RQ1, we
 train Chronos-2 from random weights on the AST multiseries prior and on LMC-Synth,
 and compare their zero-shot forecasts on real datasets under matched
-training exposure and matched machine time. For RQ2, we compare runs with
+training exposure and matched machine time. To answer RQ2, we compare runs with
 and without auxiliary equation supervision on the AST multiseries prior and measure
 both forecasting error and recovery of the generating equation structure.
 

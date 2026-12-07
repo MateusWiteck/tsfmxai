@@ -1,7 +1,8 @@
 \subsection{Elimination of Observed Explosions}
 \label{sec:results-discussion}
 \label{sec:implemented-generator-results}
-All three stabilization methods eliminated observed explosions in the
+As discussed above, sampled recurrences can explode or approach near-zero
+amplitude. All three stabilization methods eliminated observed explosions in the
 5,000 trajectories tested per family, compared with 52.24\% for the
 uncontrolled sampler by step 384. Preventing these failures avoids discarding
 explosive trajectories and generating replacements, which would consume
@@ -10,24 +11,25 @@ complete trajectory diagnostics are reported in
 Appendix~\ref{app:detailed-generator-results}.
 
 \subsection{Online Generation and Reduced Data Waiting}
-In Study~B, OURS generated fresh systems and trajectories during training,
+In Study~B, our method (named OURS for short) generated fresh systems and trajectories during training,
 without a precomputed corpus on disk. CPU workers supplied batches while
 the GPU trained the model. Compared with LMC-Synth on the same machine,
 the runs without auxiliary supervision reduced batch waiting by approximately
 $18\times$, leaving less than 1\% of active time spent waiting for data
 (Table~\ref{tab:online-delivery-results}).
 
-\begin{table}[htbp]
+\begin{table}[!b]
 \centering\small
 \caption[Online Training: Data Waiting]{Data waiting and completed updates within the ten-hour Study~B budget.
 Lower waiting and more updates are better. Both OURS runs use forecasting
-loss alone.}
+loss alone. OURS-low-noise raises the Heaps share among self-only channels
+to 90\% and divides the innovation scale by 20.}
 \label{tab:online-delivery-results}
 \begin{tabular}{lrr}\toprule
 Run & Batch wait (\%) & Updates \\\midrule
 LMC-Synth & 11.84 & 299,991 \\
 OURS & \textbf{0.64} & 331,438 \\
-OURS, Heaps 90\%, noise/20 & 0.66 & \textbf{335,878} \\\bottomrule
+OURS-low-noise & 0.66 & \textbf{335,878} \\\bottomrule
 \end{tabular}
 \end{table}
 

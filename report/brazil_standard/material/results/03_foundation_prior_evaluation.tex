@@ -1,10 +1,10 @@
-\subsection{Zero-Shot Forecasting from Synthetic Pretraining}
+\subsection{Zero-Shot Forecasting and Structural Recovery from Synthetic Pretraining}
 \label{sec:foundation-prior-results}
-We compare OURS with an adapted LMC-Synth baseline under the exposure and
+We compare the proposed method with an adapted LMC-Synth baseline under the exposure and
 machine-time controls introduced above. Study~A uses approximately
 7.13 million training windows per run; Study~B uses ten hours per run.
 
-Evaluation covers air quality at Ibirapuera \citep{seguel2022photochemical}
+Evaluation covers the following datasets: air quality at Ibirapuera \citep{seguel2022photochemical}
 and power-system measurements in Bahia \citep{deng2023harmonized} during 2019,
 electricity-transformer measurements in ETTh1 and ETTh2
 \citep{zhou2021informer} over their four-month benchmark test periods, and
@@ -28,43 +28,44 @@ Weather is averaged from ten-minute observations to hourly values.
 
 \begin{table}[H]
 \centering\small\setlength{\tabcolsep}{3pt}
-\caption[Synthetic Pretraining: Main Forecasting Results]{Lower is better. Bold marks the best value within each study and dataset. Zero-shot relative MAE on five real datasets.
+\caption[Synthetic Pretraining: Main Forecasting Results]{Zero-shot relative MAE on five real datasets.
 Study~A matches exposure and Study~B matches machine time. OURS uses 50\% KernelSynth and the original Jacobian/Heaps mixture.
-OURS, Heaps 90\%, noise/20 retains 50\% KernelSynth, raises the Heaps share among self-only
+OURS-low-noise retains 50\% KernelSynth, raises the Heaps share among self-only
 channels to 90\%, and divides the innovation scale by 20. Aux. denotes
 auxiliary supervision.
 All available channels are evaluated; channels beyond the sixth receive
-zero channel identity embeddings in auxiliary models.}
+zero channel identity embeddings in auxiliary models.
+Lower is better. Bold marks the best value within each study and dataset.}
 \label{tab:main-foundation-results}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lllrrrrr}\toprule
 Study & Training prior & Aux. & Ibirapuera & Bahia & ETTh1 & ETTh2 & Weather \\\midrule
 A & LMC-Synth & None & 1.0175 & 1.2390 & 1.0801 & 1.0398 & 1.0408 \\
 A & OURS & None & 0.9265 & 1.1417 & 0.9752 & 0.9522 & 0.9645 \\
-A & \shortstack[l]{OURS\\Heaps 90\%, noise/20} & None & 0.8882 & 1.1510 & 0.9778 & 0.9402 & 0.9252 \\
-A & \shortstack[l]{OURS\\Heaps 90\%, noise/20} & Balanced & \textbf{0.8645} & \textbf{1.1278} & \textbf{0.9742} & \textbf{0.9259} & \textbf{0.9243} \\\midrule
+A & OURS-low-noise & None & 0.8882 & 1.1510 & 0.9778 & 0.9402 & 0.9252 \\
+A & OURS-low-noise & Balanced & \textbf{0.8645} & \textbf{1.1278} & \textbf{0.9742} & \textbf{0.9259} & \textbf{0.9243} \\\midrule
 B & LMC-Synth & None & 0.9584 & 1.1800 & 1.0246 & 0.9852 & 1.0222 \\
 B & OURS & None & 0.9364 & 1.1529 & 0.9846 & 0.9656 & 0.9753 \\
-B & \shortstack[l]{OURS\\Heaps 90\%, noise/20} & None & 0.9025 & \textbf{1.1315} & 0.977 & \textbf{0.938} & 0.938 \\
-B & \shortstack[l]{OURS\\Heaps 90\%, noise/20} & Balanced & \textbf{0.8744} & 1.1487 & \textbf{0.972} & \textbf{0.938} & \textbf{0.917} \\\bottomrule
+B & OURS-low-noise & None & 0.9025 & \textbf{1.1315} & 0.977 & \textbf{0.938} & 0.938 \\
+B & OURS-low-noise & Balanced & \textbf{0.8744} & 1.1487 & \textbf{0.972} & \textbf{0.938} & \textbf{0.917} \\\bottomrule
 \end{tabular}}
 \end{table}
 
-The OURS runs without auxiliary supervision reduced MAE relative to LMC-Synth on all five
+The runs of our method without auxiliary supervision reduced MAE relative to LMC-Synth on all five
 datasets: by 7--10\% at matched exposure and 2.0--4.6\% at matched machine
-time (Table~\ref{tab:main-foundation-results}). The Study~A OURS, Heaps 90\%, noise/20 run without
+time (Table~\ref{tab:main-foundation-results}). The Study~A low-noise run without
 auxiliary supervision improved on LMC-Synth by 7--13\% at matched exposure.
 These improvements concern the synthetic-pretraining recipes; on Bahia,
 all configurations still had higher error than the seasonal baseline.
 
-Each OURS window uses a fresh trajectory, whereas LMC-Synth reuses a finite trajectory bank. The comparison therefore evaluates the
+Each window from our method uses a fresh trajectory, whereas LMC-Synth reuses a finite trajectory bank. The comparison therefore evaluates the
 complete recipes, including trajectory diversity and delivery cost.
 The budget breakdown, reuse analysis, mixture selection, and additional
 MAE and WAPE results are provided in
 Appendix~\ref{app:detailed-forecast-results} and
 Appendix~\ref{app:supplementary-forecast-results}.
 
-\subsection{Forecasting and Structural Recovery with Auxiliary Supervision}
+\paragraph{Auxiliary Supervision and Structural Recovery}
 On the low-noise corpus, auxiliary supervision reduced MAE by 0.1--2.7\%
 relative to its control at matched exposure. Under the ten-hour budget,
 its effect was mixed: error fell on Ibirapuera and Weather, rose on Bahia,

@@ -9,8 +9,7 @@ Executing that equation produces observations for training, while inspecting
 its inputs provides a reference for direct temporal dependencies.
 Studies of synthetic priors and known-mechanism explanation evaluation
 informed this choice \citep{ansari2025chronos2,taga2025timepfn,
-baric2021benchmarking,hertel2026shapformer}. This phase produced the problem
-statement, objectives, and conceptual distinctions.
+baric2021benchmarking,hertel2026shapformer}.
 
 \section{Requirements Specification}
 We translated the two uses of the generator into requirements for
@@ -44,7 +43,7 @@ For forecasting pretraining, equations were executed to supply histories
 and future targets. We compared the candidate mixtures retrospectively across five real datasets.
 We used the resulting scores to assess the choice of mixture. One comparison held
 training exposure fixed; another held machine time fixed and included
-batch generation. These controls assess the training recipe under equal
+on-the-fly generation. These controls assess the training recipe under equal
 data consumption and under a shared computational budget, respectively.
 This branch produced forecasting and delivery measurements.
 
