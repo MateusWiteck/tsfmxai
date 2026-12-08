@@ -14,9 +14,9 @@ adicional de treinamento: além de
 prever valores futuros, o modelo pode aprender a inferir, a partir do
 histórico, a estrutura que relaciona esses valores às observações
 passadas. Em uma comparação exploratória sob a mesma configuração
-experimental e exposi??o igualada (Estudo~A), a configura??o com 90\%
-de Heaps entre os canais autorregressivos sem depend?ncias externas, ru?do
-reduzido e supervis?o auxiliar balanceada reduziu em 9 a 15\% a
+experimental e exposição igualada (Estudo~A), a configuração com 90\%
+de Heaps entre os canais autorregressivos sem dependências externas, ruído
+reduzido e supervisão auxiliar balanceada reduziu em 9 a 15\% a
 média geométrica do erro absoluto médio (MAE) por canal em relação ao
 LMC-Synth, um gerador de séries temporais com dependências entre variáveis
 usado como referência, em cinco conjuntos de dados reais. As equações do gerador
@@ -36,36 +36,32 @@ Regressão simbólica.
 \end{resumo}
 \end{otherlanguage*}
 \begin{resumo}[Abstract]
-Time-series foundation models learn to forecast from large collections of
-examples. When these examples are synthetic, the generator defines the
-distribution of training tasks, or \emph{prior}, and determines which
-temporal patterns the model encounters during pretraining. This work
-presents a forecasting prior built with a synthetic multivariate
-time-series generator that retains the autoregressive equations used to
-generate the data. The generator varies dependencies across channels,
-lags, and noise, and produces multiple trajectories from the same
-equation. To prevent explosive trajectories, the generator uses
-stabilization techniques and, for specific linear families, constructs
-coefficients that guarantee recurrence stability. The retained
-equations also provide supervision for an
-auxiliary task that recovers the structure of the generating mechanism
-from the observed history.
-In an exploratory comparison using the same architecture and number of
-training updates (Study~A), the configuration with a 90\% Heaps share among
-self-only channels, reduced noise, and balanced auxiliary supervision reduced
-the geometric mean of
-channel-level mean absolute errors by 9 to 15\% across five real-world
-datasets relative to LMC-Synth, our baseline. This result shows that the training
-distribution produced by the generator can improve forecasting on real
-data under the conditions evaluated.
-The same generating mechanisms also provide references for evaluating
-post-hoc explanations. We demonstrate this use with a pretrained
-forecasting foundation model by comparing Gradient and Gradient
-$\times$ Input on their recovery of direct dependencies in the generating
-equations. Gradient showed a greater ability to recover direct dependencies.
-The study shows how a training prior can
-also provide verifiable references for investigating which dependencies
-a model uses to forecast.
+This work presents a synthetic \emph{prior} for pretraining time-series
+forecasting foundation models. The prior is the distribution from which
+training examples are sampled. It determines which patterns the model
+encounters during pretraining. To construct this distribution, we developed
+a multivariate time-series generator that varies dependencies across
+variables, lags, and noise, and preserves the autoregressive equation used
+to generate each series. To prevent explosive trajectories, the generator
+uses stabilization techniques and, for specific linear families, constructs
+coefficients that guarantee recurrence stability. The equation that
+generated the trajectories provides an additional training target: besides
+predicting future values, the model can learn to infer, from the history,
+the structure relating those values to past observations. In an exploratory
+comparison under the same experimental configuration and matched exposure
+(Study~A), the configuration with a 90\% Heaps share among autoregressive
+channels without external dependencies, reduced noise, and balanced
+auxiliary supervision reduced the geometric mean of channel-level mean
+absolute errors (MAE) by 9 to 15\% relative to LMC-Synth, a time-series
+generator with dependencies across variables used as a baseline, across
+five real-world datasets. The generator's equations also serve as references
+for evaluating post-hoc explainability methods. Using a pretrained
+forecasting model, we compared \emph{Gradient} and \emph{Gradient} $\times$
+\emph{Input}, two widely used explainability methods, to assess how many
+direct dependencies in the equation each method recovers. \emph{Gradient}
+showed greater recovery ability in the evaluated scenarios. Thus, the same
+prior that supplies pretraining data also enables explanations to be
+evaluated against known dependencies.
 
 \smallskip\noindent\textbf{Keywords:} Time series foundation models.
 Synthetic data. Time series forecasting. Explainable artificial intelligence.
