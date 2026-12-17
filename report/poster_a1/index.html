@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en" class="poster">
+<head>
+  <meta charset="utf-8">
+  <title>Poster A1 · Synthetic Explainable Time-Series Generation for Forecasting</title>
+  <!-- A1 portrait poster (594 x 841 mm) with the content of the recorded-demo deck (../demo_video).
+       Figures are the deck's own canvas drawings (../demo_video/js/demo_anim.js in poster mode, each drawn
+       finished at the step given by data-step) and the LMC-Synth overview from ../slides/js/lmc_synth.js.
+       Build the PDF with: python report/poster_a1/build.py  (from the repository root).
+       ?measure writes the natural height of every column into the page title (to check that it fits). -->
+  <link rel="stylesheet" href="../slides/css/theme.css">
+  <link rel="stylesheet" href="../demo_video/css/demo.css">
+  <link rel="stylesheet" href="css/poster.css">
+  <script>
+    // The deck scripts expect Reveal; the poster is one static page.
+    window.Reveal = { isReady: () => true, on: () => {}, getCurrentSlide: () => null };
+  </script>
+</head>
+<body>
+<div class="reveal poster-page">
+
+<!-- ============================================================ header -->
+<header class="ph">
+  <h1>Synthetic Explainable Time-Series Generation for Forecasting: Enabling Explainability Tasks for Foundation Model Training and Evaluation of Explainability Methods</h1>
+  <div class="ph-row">
+    <div><span class="ph-name">Mateus Witeck</span>
+      <span class="ph-adv">Advisor: <b>Prof. Dr. Artur Jord&atilde;o Lima Correia</b> (PoliUSP) &nbsp;&middot;&nbsp; Co-advisor: <b>Profa. Dra. Eliana Pastor</b> (PoliTO)</span></div>
+    <div class="ph-link">mateuswiteck.github.io/tsfmxai</div>
+  </div>
+</header>
+
+<main class="cols">
+
+<!-- ============================================================ column 1: motivation and idea -->
+<div class="col">
+  <div class="band">Motivation &amp; idea</div>
+
+  <section class="panel">
+    <h2><span class="n">1</span>Two problems that motivated this work</h2>
+    <div id="lmc">
+      <div class="kicker">Research gap 1 &middot; training data</div>
+      <h3>LMC-Synth, the public generator we adopted as a reference <span class="cite">Taga, Ildiz and Oymak (2025), TimePFN</span></h3>
+      <div class="zoom"></div>
+    </div>
+    <div class="sub">
+      <h3>Correlation, yes; lagged dependence, no</h3>
+      <canvas class="anim" data-draw="falta" data-step="2" data-w="1200" data-h="390"></canvas>
+      <div class="box txt">
+        LMC has temporal structure: each latent is a series. But the <b>lagged dependence between observed channels</b>
+        does not appear as an <b>explicit update equation</b>.
+      </div>
+    </div>
+    <div class="sub">
+      <div class="kicker">Research gap 2 &middot; explaining forecasts</div>
+      <h3>Different explanations, no reference</h3>
+      <canvas class="anim" data-draw="xai" data-step="2" data-w="1200" data-h="470"></canvas>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="n">2</span>What if we defined the equation first?</h2>
+    <canvas class="anim" data-draw="ideia" data-step="3" data-w="1200" data-h="370"></canvas>
+    <div class="box ours txt">
+      <b>Our generator</b> combines varied temporal patterns (KernelSynth) with <b>explicit autoregressive equations</b>,
+      recording the variables, lags and operations used.
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="n">3</span>Two questions about training</h2>
+    <div class="rq-grid">
+      <div class="rq">
+        <div class="rq-id">RQ1</div>
+        <div>Does pretraining on series with <b>explicit direct dependencies</b> improve forecasting on <b>real data</b>?</div>
+      </div>
+      <div class="rq">
+        <div class="rq-id">RQ2</div>
+        <div>Does using the <b>generating equations</b> as <b>auxiliary supervision</b> help the model forecast better?</div>
+      </div>
+    </div>
+    <div class="uses">
+      <div class="src-eq">recorded<br>equations</div>
+      <div class="use-arrows">
+        <div class="use"><span class="pill-l">use 1</span><b>training</b><small>pretraining data and auxiliary supervision &middot; RQ1 and RQ2</small></div>
+        <div class="use alt"><span class="pill-l">use 2</span><b>explainability</b><small>known reference to evaluate explanations &middot; complementary use</small></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ============================================================ column 2: the generator -->
+<div class="col">
+  <div class="band">The generator</div>
+
+  <section class="panel">
+    <h2><span class="n">4</span>From a sampled equation to a forecast</h2>
+    <canvas class="anim" data-draw="pipeline" data-stage="teacher" data-w="1200" data-h="430"></canvas>
+    <div class="sub">
+      <h3>Each channel starts with a sampled equation</h3>
+      <canvas class="anim" data-draw="arvore" data-step="2" data-w="1200" data-h="470"></canvas>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="n">5</span>Sampling and executing is not enough</h2>
+    <canvas class="anim" data-draw="explosao" data-step="3" data-w="1200" data-h="400"></canvas>
+    <div class="box ours txt">
+      Without control, <b>52.24%</b> of the sampled trajectories exploded by step 384 (5,000 tested).
+      We are not the only ones: in the FIM-SDE synthetic data generation, the equation rejection rate is
+      <b>50% in 1D, 78% in 2D and 92% in 3D</b> (Seifner et al., NeurIPS 2025, App. C.6, p. 20).
+    </div>
+    <div class="sub">
+      <h3>Three methods to control stability</h3>
+      <canvas class="anim" data-draw="estabilidade" data-step="2" data-w="1200" data-h="160"></canvas>
+      <div class="row stab">
+        <div class="box"><b>Shao&ndash;Wu</b> (2007)<br>the total influence of the past stays below 1, so the past gradually fades</div>
+        <div class="box"><b>Jacobian contraction</b> (Tran, R&uuml;ffer and Kellett, 2019)<br>the state stays in a bounded region, and nearby trajectories get closer</div>
+        <div class="box"><b>Heaps</b> (2023)<br>the coefficients are built in a way that only produces stationary models</div>
+      </div>
+      <div class="why txt">Stability control <b>completely eliminated explosions</b> in our tests.</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="n">6</span>KernelSynth and equations in the same system</h2>
+    <canvas class="anim" data-draw="multivariado" data-step="2" data-w="1200" data-h="470"></canvas>
+    <div class="sub">
+      <h3>An arrow in the graph is a term in the equation</h3>
+      <canvas class="anim" data-draw="sistema" data-step="2" data-w="1200" data-h="470"></canvas>
+    </div>
+  </section>
+</div>
+
+<!-- ============================================================ column 3: supervision, evaluation and results -->
+<div class="col">
+  <div class="band">Supervision &amp; evaluation</div>
+
+  <section class="panel">
+    <h2><span class="n">7</span>The equation as an auxiliary target</h2>
+    <h3>The equation needs a unique form</h3>
+    <canvas class="anim narrow" data-draw="canonica" data-step="2" data-w="1200" data-h="470"></canvas>
+    <div class="sub">
+      <h3>Teacher: from the equation's structure to a vector</h3>
+      <canvas class="anim narrow" data-draw="teacher" data-step="3" data-w="1200" data-h="380"></canvas>
+      <div class="box txt">
+        In the test, the teacher exactly recovered the structure of <b>96.24%</b> of the equations. But it <b>receives the equation as input</b>:
+        this is different from discovering the equation by looking only at the series.
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="n">8</span>Two evaluation methodologies</h2>
+    <div class="row studies">
+      <div class="study">
+        <div class="study-h"><span>Study A</span>same number of updates</div>
+        <canvas class="anim" data-draw="estudoA" data-step="3" data-w="540" data-h="150"></canvas>
+        <p>The models perform the <b>same number of updates</b>, with the same batch and the same optimizer. Each generator supplies its own data.</p>
+        <p class="q">With the same number of updates, which data teaches more?</p>
+      </div>
+      <div class="study">
+        <div class="study-h"><span>Study B</span>same machine time</div>
+        <canvas class="anim" data-draw="estudoB" data-step="3" data-w="540" data-h="150"></canvas>
+        <p><b>Ten hours on the same machine</b>, including generating and delivering data. Waiting for data: <b>11.84%</b> (LMC-Synth) vs <b>0.64%</b> (OURS).</p>
+        <p class="q">With the same time, what can each pipeline deliver?</p>
+      </div>
+    </div>
+    <div class="cap after">Chronos-2 trained from scratch; zero-shot evaluation on five real datasets (Ibirapuera, Bahia, ETTh1, ETTh2, Weather).</div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="n">9</span>Relative MAE on five real datasets</h2>
+    <table class="res rt">
+      <thead>
+        <tr class="grp"><th colspan="3">Configuration</th><th class="dv" colspan="5">Relative MAE &darr; &middot; zero-shot</th></tr>
+        <tr><th>Study</th><th>Training prior</th><th>Aux.</th><th class="n dv">Ibirap.</th><th class="n">Bahia</th><th class="n">ETTh1</th><th class="n">ETTh2</th><th class="n">Weather</th></tr>
+      </thead>
+      <tbody>
+        <tr class="lmc"><td class="st" rowspan="4"><b>A</b><small>same<br>updates</small></td><td class="pr">LMC-Synth</td><td class="ax">&mdash;</td><td class="n dv">1.0175</td><td class="n">1.2390</td><td class="n">1.0801</td><td class="n">1.0398</td><td class="n">1.0408</td></tr>
+        <tr class="ours1"><td class="pr">OURS</td><td class="ax">&mdash;</td><td class="n dv">0.9265</td><td class="n">1.1417</td><td class="n">0.9752</td><td class="n">0.9522</td><td class="n">0.9645</td></tr>
+        <tr class="ln"><td class="pr">OURS-low-noise</td><td class="ax">&mdash;</td><td class="n dv">0.8882</td><td class="n">1.1510</td><td class="n">0.9778</td><td class="n">0.9402</td><td class="n">0.9252</td></tr>
+        <tr class="aux"><td class="pr">OURS-low-noise</td><td class="ax">yes</td><td class="n dv"><b>0.8645</b></td><td class="n"><b>1.1278</b></td><td class="n"><b>0.9742</b></td><td class="n"><b>0.9259</b></td><td class="n"><b>0.9243</b></td></tr>
+      </tbody>
+      <tbody>
+        <tr class="lmc"><td class="st" rowspan="4"><b>B</b><small>same<br>10 h</small></td><td class="pr">LMC-Synth</td><td class="ax">&mdash;</td><td class="n dv">0.9584</td><td class="n">1.1800</td><td class="n">1.0246</td><td class="n">0.9852</td><td class="n">1.0222</td></tr>
+        <tr class="ours1"><td class="pr">OURS</td><td class="ax">&mdash;</td><td class="n dv">0.9364</td><td class="n">1.1529</td><td class="n">0.9846</td><td class="n">0.9656</td><td class="n">0.9753</td></tr>
+        <tr class="ln"><td class="pr">OURS-low-noise</td><td class="ax">&mdash;</td><td class="n dv">0.9025</td><td class="n"><b>1.1315</b></td><td class="n">0.9770</td><td class="n"><b>0.9380</b></td><td class="n">0.9380</td></tr>
+        <tr class="aux"><td class="pr">OURS-low-noise</td><td class="ax">yes</td><td class="n dv"><b>0.8744</b></td><td class="n">1.1487</td><td class="n"><b>0.9720</b></td><td class="n"><b>0.9380</b></td><td class="n"><b>0.9170</b></td></tr>
+      </tbody>
+    </table>
+    <div class="res-note">Below 1 = better than repeating the last 24 h. Lower is better; bold = best in the study. One run per configuration, without uncertainty intervals.</div>
+    <div class="answers">
+      <div class="ra"><div class="rq-id">RQ1</div><div><b>Yes, in these tests.</b> With explicit direct dependencies, OURS had lower error than LMC-Synth on all five datasets: <b>7&ndash;10%</b> in Study A and <b>2.0&ndash;4.6%</b> in B.</div></div>
+      <div class="ra"><div class="rq-id">RQ2</div><div><b>A little.</b> Supervision with the equations reduced the error by <b>0.1&ndash;2.7%</b> in Study A. In B the effect was mixed: the teacher left <b>11% fewer updates</b>.</div></div>
+      <div class="ra warn"><div class="rq-id">&ne;</div><div><b>Forecasting better is not recovering the structure:</b> exact top-1 skeleton in only <b>6.9%</b> of new synthetic cases.</div></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="n">10</span>Explainability: gradient vs gradient &times; input</h2>
+    <div class="cap lead">Public Chronos-2 (amazon/chronos-2), <b>frozen</b>: we write the equation first and count how many true
+      direct parents appear among the k most attributed inputs.</div>
+    <table class="res xt">
+      <thead><tr><th>Scenario</th><th>Target equation</th><th>k</th><th>Grad.</th><th>Grad.&times;in.</th></tr></thead>
+      <tbody>
+        <tr><td>Univariate, consecutive lags</td><td>X<sub>t</sub> = 0.035 (X<sub>t&minus;1</sub> + &hellip; + X<sub>t&minus;7</sub>) + &epsilon;</td><td>7</td><td><b>3.06</b></td><td>2.13</td></tr>
+        <tr><td>Univariate, sparse lags</td><td>X<sub>t</sub> = 0.035 &Sigma; X<sub>t&minus;&ell;</sub>, &ell; &isin; {1, 3, 6, 9, 11, 13, 16}</td><td>7</td><td><b>1.85</b></td><td>1.23</td></tr>
+        <tr><td>Multivariate, cross-channel</td><td>Y<sub>t</sub> = 0.45 A<sub>t&minus;1</sub> &minus; 0.35 B<sub>t&minus;4</sub> + &epsilon;</td><td>2</td><td><b>0.13</b></td><td>0.02</td></tr>
+        <tr><td>Multivariate, own + cross-channel</td><td>Y<sub>t</sub> = 0.42 A<sub>t&minus;3</sub> + 0.12 Y<sub>t&minus;1</sub> + &epsilon;</td><td>2</td><td><b>0.40</b></td><td>0.31</td></tr>
+      </tbody>
+    </table>
+    <div class="row pair">
+      <div class="box txt"><b>The generator separates the methods.</b> The gradient recovered more parents in all four scenarios, but recovery was limited,
+        especially across channels.</div>
+      <div class="box ours txt"><b>What this does not prove:</b> agreeing with the equation measures the recovery of the generating dependencies, not that the explanation
+        perfectly represents the model's inner workings.</div>
+    </div>
+  </section>
+</div>
+</main>
+
+<!-- ============================================================ bottom band: what this tool opens up -->
+<section class="fut">
+  <div class="band wide">What this tool opens up</div>
+  <div class="fut-grid">
+    <div class="fut-c">
+      <h3>Curriculum learning</h3>
+      <canvas class="anim" data-draw="futCurriculum" data-w="884" data-h="312" data-scale="2.6"></canvas>
+      <p>Control the <b>difficulty of the mechanisms</b> during training: start with simple equations and gradually increase the complexity.</p>
+    </div>
+    <div class="fut-c">
+      <h3>Symbolic recovery</h3>
+      <canvas class="anim" data-draw="futSimbolica" data-step="1" data-w="1000" data-h="312"></canvas>
+      <p>Pass the vector predicted by the auxiliary head through the <b>teacher's decoder</b> to get an <b>explicit equation</b>,
+        and check it against the <b>true equation</b> the generator kept.</p>
+    </div>
+    <div class="fut-c">
+      <h3>Extended explainability</h3>
+      <canvas class="anim" data-draw="futXai" data-w="884" data-h="312" data-scale="2.6"></canvas>
+      <p>Evaluate explanations with <b>more complex mechanisms</b>, <b>longer horizons</b> and <b>indirect dependencies</b>.</p>
+    </div>
+    <div class="fut-c">
+      <h3>Regime switching</h3>
+      <canvas class="anim" data-draw="futRegime" data-step="1" data-w="1000" data-h="300"></canvas>
+      <p>A channel switches between <b>known equations</b> by a logical rule: does the model <b>adapt to unseen regimes</b>, and do explanations follow?</p>
+    </div>
+    <div class="fut-c">
+      <h3>Adaptive patching</h3>
+      <canvas class="anim" data-draw="futPatch" data-step="1" data-w="1000" data-h="300"></canvas>
+      <p>Chronos-2 encodes <b>16-step patches</b>. Knowing the dependencies, train the network to decide <b>which patches to break into smaller ones</b>.</p>
+    </div>
+  </div>
+  <div class="final">
+    <canvas class="anim" data-draw="conclusao" data-step="2" data-w="1200" data-h="150"></canvas>
+    <div class="final-t">
+      <b>The idea to take away.</b> Not just a synthetic data configuration: a way to <b>build and vary problems in which we know the generating relationships</b>,
+      to investigate both how to train the models and how to evaluate the explanations we get from them.
+    </div>
+  </div>
+</section>
+
+</div>
+
+<script src="../slides/data/kernelsynth_demo.js"></script>
+<script src="../slides/data/lmc_demo.js"></script>
+<script src="../slides/js/charts.js"></script>
+<script src="../slides/js/zoom_common.js"></script>
+<script src="../slides/js/lmc_synth.js"></script>
+<script src="../demo_video/js/demo_anim.js"></script>
+<script>
+  // ?measure: write the natural height of each column, and the height it has on the page, into the title.
+  if (/[?&]measure\b/.test(location.search)) {
+    const cols = [...document.querySelectorAll(".col")];
+    const avail = cols.map((c) => Math.round(c.clientHeight));
+    cols.forEach((c) => { c.style.height = "auto"; c.style.overflow = "visible"; });
+    document.querySelector(".cols").style.alignItems = "start";
+    document.title = cols.map((c, i) => `col${i + 1}: ${Math.round(c.scrollHeight)} / ${avail[i]}`).join(" | ");
+  }
+</script>
+</body>
+</html>

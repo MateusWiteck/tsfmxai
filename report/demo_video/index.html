@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Final Presentation</title>
+  <!-- Slides for the final presentation (script in ROTEIRO.md).
+       Reuses the theme and the LMC-Synth animation from ../slides; the other animations are in js/demo_anim.js.
+       Each <canvas class="anim" data-draw="..."> advances with its slide's fragments. -->
+  <link rel="stylesheet" href="../slides/vendor/reveal/reset.css">
+  <link rel="stylesheet" href="../slides/vendor/reveal/reveal.css">
+  <link rel="stylesheet" href="../slides/css/theme.css">
+  <link rel="stylesheet" href="css/demo.css">
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+<section id="cover">
+  <div class="cover">
+    <canvas id="cover-canvas"></canvas>
+    <div class="text">
+      <div class="kicker">Final presentation</div>
+      <h1>Synthetic Explainable Time-Series Generation for Forecasting: Enabling Explainability Tasks for Foundation Model Training and Evaluation of Explainability Methods</h1>
+      <div class="name">Mateus Witeck</div>
+      <div class="advisors">Advisor: <b>Prof. Dr. Artur Jord&atilde;o Lima Correia</b> (PoliUSP)<br>Co-advisor: <b>Profa. Dra. Eliana Pastor</b> (PoliTO)</div>
+    </div>
+  </div>
+</section>
+
+<!-- 0a. Context: from task-specific forecasters to foundation models -->
+<section id="paradigma">
+  <div class="canvas">
+    <div class="kicker">Context</div>
+    <h2>A paradigm shift in time-series forecasting</h2>
+    <div class="row pd-row">
+      <div class="col pd-panel pd-left fragment semi-fade-out" data-fragment-index="1">
+        <div class="pd-h"><span class="pd-tag">Before</span>Task-specific models</div>
+        <div class="flow pd-seq" style="--d:0s">
+          <div class="node pd-data"><span>Energy consumption</span><svg width="62" height="22" viewBox="0 0 84 26" preserveAspectRatio="none"><path class="pd-draw" d="M0.0,13.0 L3.1,2.2 L6.2,2.0 L9.3,4.7 L12.4,2.0 L15.6,2.2 L18.7,13.0 L21.8,23.8 L24.9,24.0 L28.0,21.3 L31.1,24.0 L34.2,23.8 L37.3,13.0 L40.4,2.2 L43.6,2.0 L46.7,4.7 L49.8,2.0 L52.9,2.2 L56.0,13.0 L59.1,23.8 L62.2,24.0 L65.3,21.3 L68.4,24.0 L71.6,23.8 L74.7,13.0 L77.8,2.2 L80.9,2.0 L84.0,4.7"/></svg></div>
+          <div class="cmp-arrow">&rarr;</div>
+          <div class="node pd-model">Energy model<small>trained only on it</small></div>
+          <div class="cmp-arrow">&rarr;</div>
+          <div class="node pd-fc"><span>forecast</span><svg width="34" height="22" viewBox="0 0 40 26" preserveAspectRatio="none"><path class="pd-draw pd-fut" d="M0.0,4.7 L3.3,2.0 L6.7,2.2 L10.0,13.0 L13.3,23.8 L16.7,24.0 L20.0,21.3 L23.3,24.0 L26.7,23.8 L30.0,13.0 L33.3,2.2 L36.7,2.0 L40.0,4.7"/></svg></div>
+        </div>
+        <div class="flow pd-seq" style="--d:.8s">
+          <div class="node pd-data"><span>Gas concentration</span><svg width="62" height="22" viewBox="0 0 84 26" preserveAspectRatio="none"><path class="pd-draw" d="M0.0,13.0 L3.1,9.9 L6.2,11.3 L9.3,14.7 L12.4,16.2 L15.6,14.0 L18.7,9.1 L21.8,5.5 L24.9,6.2 L28.0,11.6 L31.1,18.8 L34.2,23.7 L37.3,23.8 L40.4,20.2 L43.6,16.5 L46.7,16.0 L49.8,19.1 L52.9,23.0 L56.0,24.0 L59.1,20.1 L62.2,12.7 L65.3,5.7 L68.4,2.8 L71.6,4.6 L74.7,8.6 L77.8,10.8 L80.9,9.2 L84.0,5.1"/></svg></div>
+          <div class="cmp-arrow">&rarr;</div>
+          <div class="node pd-model">Gas model<small>trained only on it</small></div>
+          <div class="cmp-arrow">&rarr;</div>
+          <div class="node pd-fc"><span>forecast</span><svg width="34" height="22" viewBox="0 0 40 26" preserveAspectRatio="none"><path class="pd-draw pd-fut" d="M0.0,5.1 L3.3,2.0 L6.7,3.1 L10.0,8.8 L13.3,16.0 L16.7,20.6 L20.0,20.3 L23.3,16.2 L26.7,11.8 L30.0,10.6 L33.3,13.0 L36.7,16.3 L40.0,16.9"/></svg></div>
+        </div>
+        <div class="flow pd-seq" style="--d:1.6s">
+          <div class="node pd-data"><span>Retail sales</span><svg width="62" height="22" viewBox="0 0 84 26" preserveAspectRatio="none"><path class="pd-draw" d="M0.0,24.0 L3.1,23.6 L6.2,23.2 L9.3,22.9 L12.4,22.5 L15.6,13.0 L18.7,12.6 L21.8,21.3 L24.9,21.0 L28.0,20.6 L31.1,20.2 L34.2,19.8 L37.3,10.3 L40.4,10.0 L43.6,18.7 L46.7,18.3 L49.8,17.9 L52.9,17.6 L56.0,17.2 L59.1,7.7 L62.2,7.3 L65.3,16.0 L68.4,15.7 L71.6,15.3 L74.7,14.9 L77.8,14.5 L80.9,5.0 L84.0,4.7"/></svg></div>
+          <div class="cmp-arrow">&rarr;</div>
+          <div class="node pd-model">Sales model<small>trained only on it</small></div>
+          <div class="cmp-arrow">&rarr;</div>
+          <div class="node pd-fc"><span>forecast</span><svg width="34" height="22" viewBox="0 0 40 26" preserveAspectRatio="none"><path class="pd-draw pd-fut" d="M0.0,4.7 L3.3,13.4 L6.7,13.0 L10.0,12.6 L13.3,12.2 L16.7,11.9 L20.0,2.4 L23.3,2.0 L26.7,10.7 L30.0,10.3 L33.3,10.0 L36.7,9.6 L40.0,9.2"/></svg></div>
+        </div>
+        <div class="pd-cap pd-auto" style="--d:2.6s">One problem &rarr; its own data, its own training, its own model.</div>
+      </div>
+      <div class="col pd-panel pd-right fragment fade-left" data-fragment-index="1">
+        <div class="pd-h"><span class="pd-tag accent">Now</span>Foundation models</div>
+        <div class="flow pd-fmflow">
+          <div class="col pd-doms fragment" data-fragment-index="1" style="--d:.2s">
+            <div class="node">Energy</div>
+            <div class="node">Weather</div>
+            <div class="node">Retail</div>
+            <div class="node">Traffic</div>
+            <div class="node">Health</div>
+            <div class="node ours">Synthetic</div>
+          </div>
+          <div class="cmp-arrow pd-flow fragment pd-late" data-fragment-index="1" style="--d:.9s">&rarr;</div>
+          <div class="pd-fmwrap">
+            <div class="pd-fm fragment pd-late" data-fragment-index="1" style="--d:1s"><svg class="pd-nn" width="112" height="74" viewBox="0 0 112 74"><circle cx="18" cy="19" r="6.5"/><circle cx="18" cy="37" r="6.5"/><circle cx="18" cy="55" r="6.5"/><circle cx="56" cy="10" r="6.5"/><circle cx="56" cy="28" r="6.5"/><circle cx="56" cy="46" r="6.5"/><circle cx="56" cy="64" r="6.5"/><circle cx="94" cy="19" r="6.5"/><circle cx="94" cy="37" r="6.5"/><circle cx="94" cy="55" r="6.5"/></svg><div class="pd-fm-t">time-series<br>foundation model</div></div>
+            <div class="pd-ft fragment" data-fragment-index="3">+ fine-tuning on the target data</div>
+          </div>
+          <div class="cmp-arrow pd-flow fragment pd-late" data-fragment-index="1" style="--d:1.6s">&rarr;</div>
+          <div class="col pd-outs fragment" data-fragment-index="1" style="--d:1.7s">
+            <div class="node">Energy forecast</div>
+            <div class="node">Gas forecast</div>
+            <div class="node pd-new">New series<small>never seen, zero-shot</small></div>
+          </div>
+        </div>
+        <div class="pd-cap fragment fade-up pd-late" data-fragment-index="1" style="--d:2.3s">Trained once, then reused on many problems.</div>
+        <div class="pd-chips fragment" data-fragment-index="2"><span>Chronos</span><span>TimesFM</span><span>Moirai</span><span class="used">Chronos-2 &middot; used in this work</span></div>
+      </div>
+    </div>
+    <div class="box ours pd-cite fragment fade-up" data-fragment-index="3">
+      <div class="pd-ci">
+        <div><b>Adapting a foundation model to the target data</b>, by fine-tuning or with related examples in context,
+        improves its forecasts and is <b>competitive with models trained specifically for that dataset</b>.</div>
+        <div class="pd-ref">Faw, Sen, Zhou &amp; Das. <i>In-Context Fine-Tuning for Time-Series Foundation Models.</i> ICML 2025.</div>
+      </div>
+      <div class="pd-ci">
+        <div><b>Chronos-2-Synth</b>, trained <b>only on synthetic data</b>, performs only slightly below the model that also saw real data:
+        &ldquo;with further research, <b>real data may not even be required</b> for effective pretraining&rdquo;.</div>
+        <div class="pd-ref">Ansari et al. <i>Chronos-2: From Univariate to Universal Forecasting.</i> arXiv 2025.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 0. Research landscape: reference works and their fields (copied from ../slides #fields-a) -->
+<section id="fields-a">
+  <div class="canvas">
+    <div class="kicker">Research landscape</div>
+    <h2>Five fields, one generator</h2>
+    <div class="fm-stage">
+      <svg class="fm-lines" width="1200" height="500"><line class="fragment" data-fragment-index="1" x1="200" y1="130" x2="600" y2="270" style="stroke:var(--accent)"/><line class="fragment" data-fragment-index="2" x1="600" y1="150" x2="600" y2="270" style="stroke:var(--fam-periodic)"/><line class="fragment" data-fragment-index="3" x1="1000" y1="130" x2="600" y2="270" style="stroke:var(--fam-rbf)"/><line class="fragment" data-fragment-index="4" x1="200" y1="380" x2="600" y2="270" style="stroke:var(--fam-constant)"/><line class="fragment" data-fragment-index="5" x1="1000" y1="380" x2="600" y2="270" style="stroke:var(--fam-rq)"/></svg>
+      <div class="fm-cl fragment" data-fragment-index="1" style="--c:var(--accent);left:0px;top:0px"><div class="fm-cl-h"><i></i>Foundation models <span>&amp; synthetic priors</span></div><div class="fm-fan"><div class="fm-card" title="TimePFN: Effective Multivariate Time Series Forecasting with Synthetic Data" style="left:0px;top:0px;background-image:url(../slides/img/papers/hdr/2025_timepfn_effective_multivariate_time_series_forecasting_with_synthetic_data.jpg)"></div><div class="fm-card" title="Mix, Don't Pick: Why Synthetic Corpus Composition Matters for Time Series Foundation Model Pretraining" style="left:18px;top:14px;background-image:url(../slides/img/papers/hdr/2026_mix_dont_pick_synthetic_corpus_composition.jpg)"></div><div class="fm-card" title="Chronos-2: From Univariate to Universal Forecasting" style="left:36px;top:28px;background-image:url(../slides/img/papers/hdr/2025_chronos_2_from_univariate_to_universal_forecasting.jpg)"></div></div><div class="fm-cite" title="Chronos-2: From Univariate to Universal Forecasting (Ansari et al., 2025)"><b>Chronos-2</b> — synthetic data for its multivariate tasks</div><div class="fm-cite" title="TimePFN: Effective Multivariate Time Series Forecasting with Synthetic Data (Taga et al., 2025)"><b>TimePFN</b> — LMC-Synth, our baseline recipe</div><div class="fm-cite" title="Mix, Don't Pick: Why Synthetic Corpus Composition Matters for Time Series Foundation Model Pretraining (Nagpal et al., 2026)"><b>Mix, Don't Pick</b> — mixing generators beats picking one</div></div><div class="fm-cl fragment" data-fragment-index="2" style="--c:var(--fam-periodic);left:410px;top:0px"><div class="fm-cl-h"><i></i>Symbolic regression <span>&amp; equation discovery</span></div><div class="fm-fan"><div class="fm-card" title="Discovering Governing Equations from Data by Sparse Identification of Nonlinear Dynamical Systems" style="left:0px;top:0px;background-image:url(../slides/img/papers/hdr/12_2016_sindy_discovering_governing_equations_from_data.jpg)"></div><div class="fm-card" title="ODEFormer: Symbolic Regression of Dynamical Systems with Transformers" style="left:18px;top:14px;background-image:url(../slides/img/papers/hdr/02_2024_odeformer_symbolic_regression_of_dynamical_systems.jpg)"></div><div class="fm-card" title="Deep Symbolic Regression for Recurrent Sequences" style="left:36px;top:28px;background-image:url(../slides/img/papers/hdr/01_2022_dascoli_deep_symbolic_regression_for_recurrent_sequences.jpg)"></div></div><div class="fm-cite" title="Deep Symbolic Regression for Recurrent Sequences (d'Ascoli et al., 2022)"><b>d'Ascoli et al.</b> — recovers the recurrence behind a sequence</div><div class="fm-cite" title="ODEFormer: Symbolic Regression of Dynamical Systems with Transformers (d'Ascoli et al., 2024)"><b>ODEFormer</b> — symbolic ODEs from one trajectory</div><div class="fm-cite" title="Discovering Governing Equations from Data by Sparse Identification of Nonlinear Dynamical Systems (Brunton et al., 2016)"><b>SINDy</b> — the few terms that govern a system</div></div><div class="fm-cl fragment" data-fragment-index="3" style="--c:var(--fam-rbf);left:820px;top:0px"><div class="fm-cl-h"><i></i>Stability of recursions <span>&amp; stationarity</span></div><div class="fm-fan"><div class="fm-card" title="Convergence Properties for Discrete-Time Nonlinear Systems" style="left:0px;top:0px;background-image:url(../slides/img/papers/hdr/2019_tran_ruffer_kellett_convergence_properties_discrete_time_nonlinear_systems.jpg)"></div><div class="fm-card" title="Enforcing Stationarity through the Prior in Vector Autoregressions" style="left:18px;top:14px;background-image:url(../slides/img/papers/hdr/2023_heaps_enforcing_stationarity_through_the_prior_in_vector_autoregressions.jpg)"></div><div class="fm-card" title="Asymptotic Spectral Theory for Nonlinear Time Series" style="left:36px;top:28px;background-image:url(../slides/img/papers/hdr/2007_shao_wu_asymptotic_spectral_theory_for_nonlinear_time_series.jpg)"></div></div><div class="fm-cite" title="Asymptotic Spectral Theory for Nonlinear Time Series (Shao &amp; Wu, 2007)"><b>Shao &amp; Wu</b> — moment contraction gives stationarity</div><div class="fm-cite" title="Enforcing Stationarity through the Prior in Vector Autoregressions (Heaps, 2023)"><b>Heaps</b> — free parameters, always a stationary VAR</div><div class="fm-cite" title="Convergence Properties for Discrete-Time Nonlinear Systems (Tran, Rüffer &amp; Kellett, 2019)"><b>Tran et al.</b> — contraction and related convergence notions</div></div><div class="fm-cl fragment" data-fragment-index="4" style="--c:var(--fam-constant);left:0px;top:300px"><div class="fm-cl-h"><i></i>Training &amp; evaluation <span>methodology</span></div><div class="row" style="gap:14px;align-items:flex-start"><div class="fm-fan" style="width:230px;height:84px"><div class="fm-card" title="No Train No Gain: Revisiting Efficient Training Algorithms for Transformer-based Language Models" style="width:230px;height:70px;background-image:url(../slides/img/papers/hdr/2023_no_train_no_gain.jpg)"></div></div><div class="fm-pills"><span>ETTh1 · ETTh2</span><span>Weather</span><span>seasonal naive</span><span>equal budgets</span></div></div><div class="fm-cite" title="No Train No Gain: Revisiting Efficient Training Algorithms for Transformer-based Language Models (Kaddour et al., 2023)"><b>No Train No Gain</b> — equal time budgets for a fair comparison</div></div><div class="fm-cl fragment" data-fragment-index="5" style="--c:var(--fam-rq);left:820px;top:300px"><div class="fm-cl-h"><i></i>Explainable AI <span>for time series</span></div><div class="fm-fan"><div class="fm-card" title="Learning Temporal Saliency for Time Series Forecasting with Cross-Scale Attention" style="left:0px;top:0px;background-image:url(../slides/img/papers/hdr/2025_learning_temporal_saliency_for_time_series_forecasting_with_cross_scale_attention.jpg)"></div><div class="fm-card" title="Explainable Time-Series Forecasting with Sampling-Free SHAP for Transformers" style="left:18px;top:14px;background-image:url(../slides/img/papers/hdr/2025_explainable_time_series_forecasting_with_sampling_free_shap_for_transformers.jpg)"></div><div class="fm-card" title="Benchmarking Attention-Based Interpretability of Deep Learning in Multivariate Time Series Predictions" style="left:36px;top:28px;background-image:url(../slides/img/papers/hdr/2021_benchmarking_attention_based_interpretability_of_deep_learning_in_multivariate_time_series_predictions.jpg)"></div></div><div class="fm-cite" title="Benchmarking Attention-Based Interpretability of Deep Learning in Multivariate Time Series Predictions (Barić et al., 2021)"><b>Barić et al.</b> — known interactions test the explanations</div><div class="fm-cite" title="Explainable Time-Series Forecasting with Sampling-Free SHAP for Transformers (Hertel et al., 2025)"><b>SHAPformer</b> — ground-truth SHAP from the generator</div><div class="fm-cite" title="Learning Temporal Saliency for Time Series Forecasting with Cross-Scale Attention (Delibasoglu &amp; Heintz, 2025)"><b>CrossScaleNet</b> — saliency checked on known ground truth</div></div>
+      <div class="fm-hub">
+        <div class="fm-hub-k">This project</div>
+        <div class="fm-hub-t">A multivariate synthetic prior whose mechanisms are known</div>
+        <div class="fm-hub-s">sample · stabilize · pretrain · forecast · explain</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 1. The two problems, without technical details -->
+<section id="problemas" data-transition="none">
+  <div class="canvas">
+    <div class="kicker">Motivation &middot; research gaps</div>
+    <h2>Two problems that motivated this work</h2>
+    <div class="zwrap">
+      <canvas class="anim" data-draw="problemas" data-w="1200" data-h="460"></canvas>
+      <div class="zsrc left"></div><div class="zsrc right"></div>
+    </div>
+    <span class="fragment ks-frag" data-fragment-index="1"></span>
+    <span class="fragment ks-frag" data-fragment-index="2"></span>
+  </div>
+</section>
+
+<!-- 2. Problem 1: what LMC-Synth is (original animation from ../slides, overview step only) -->
+<section id="lmc" data-transition="none">
+  <div class="canvas" style="height:660px">
+    <div class="crumb"><b>Research gap 1 &middot; training data</b> &middot; LMC-Synth, the public generator we adopted as a reference <span>&nbsp;&nbsp;Taga, Ildiz and Oymak (2025), TimePFN</span></div>
+    <div class="zoom"></div>
+  </div>
+</section>
+
+<!-- 3. What the mixture lacks -->
+<section id="falta" data-transition="none">
+  <div class="canvas">
+    <div class="kicker">Research gap 1 &middot; limitations of LMC-Synth for our goal</div>
+    <h2>Correlation, yes; lagged dependence, no</h2>
+    <canvas class="anim" data-draw="falta" data-w="1200" data-h="390"></canvas>
+    <span class="fragment ks-frag" data-fragment-index="1"></span>
+    <div class="row" style="gap:16px;margin-top:6px;align-items:stretch">
+      <div class="box fragment" data-fragment-index="2" style="flex:1;font-size:0.56em;line-height:1.4">
+        LMC has temporal structure: each latent is a series. But the <b>lagged dependence between observed channels</b>
+        does not appear as an <b>explicit update equation</b>.
+      </div>
+      <div class="box accent fragment fade-left mt-cite" data-fragment-index="3">
+        <div class="mt-k">An idea from language models</div>
+        <b>Pretraining with several tasks builds better encoders</b>: masked tokens, reconstruction, text-to-text.
+        <div class="mt-ref">BERT (Devlin et al., 2019) &middot; BART (Lewis et al., 2020) &middot; T5 (Raffel et al., 2020)</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4b. Back to the motivation: gap 1 has been seen; the next → zooms into gap 2 -->
+<section id="problemas-volta" data-transition="none">
+  <div class="canvas">
+    <div class="kicker">Motivation &middot; research gaps</div>
+    <h2>Two problems that motivated this work</h2>
+    <div class="zwrap">
+      <canvas class="anim" data-draw="problemas" data-mode="volta" data-w="1200" data-h="460"></canvas>
+      <div class="zsrc left"></div><div class="zsrc right"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Problem 2: evaluating explanations -->
+<section id="xai" data-transition="none">
+  <div class="canvas">
+    <div class="kicker">Research gap 2 &middot; explaining forecasts</div>
+    <h2>Different explanations, no reference</h2>
+    <canvas class="anim" data-draw="xai" data-w="1200" data-h="470"></canvas>
+    <span class="fragment ks-frag" data-fragment-index="1"></span>
+    <span class="fragment ks-frag" data-fragment-index="2"></span>
+  </div>
+</section>
+
+<!-- 5. The idea: the equation first -->
+<section id="ideia">
+  <div class="canvas">
+    <div class="kicker">The idea of this work</div>
+    <h2>What if we defined the equation first?</h2>
+    <canvas class="anim" data-draw="ideia" data-w="1200" data-h="370"></canvas>
+    <span class="fragment ks-frag" data-fragment-index="1"></span>
+    <span class="fragment ks-frag" data-fragment-index="2"></span>
+    <div class="box ours fragment" data-fragment-index="3" style="font-size:0.56em;line-height:1.4;margin-top:8px">
+      <b>Our generator</b> combines varied temporal patterns (KernelSynth) with <b>explicit autoregressive equations</b>,
+      recording the variables, lags and operations used.
+    </div>
+  </div>
+</section>
+
+<!-- 6. Research questions -->
+<section id="rqs">
+  <div class="canvas">
+    <div class="kicker">Research questions</div>
+    <h2>Two questions about training</h2>
+    <div class="rq-grid">
+      <div class="rq fragment" data-fragment-index="1">
+        <div class="rq-id">RQ1</div>
+        <div>Does pretraining on series with <b>explicit direct dependencies</b> improve forecasting on <b>real data</b>?</div>
+      </div>
+      <div class="rq fragment" data-fragment-index="2">
+        <div class="rq-id">RQ2</div>
+        <div>Does using the <b>generating equations</b> as <b>auxiliary supervision</b> help the model forecast better?</div>
+      </div>
+    </div>
+    <div class="uses fragment" data-fragment-index="3">
+      <div class="src-eq">recorded equations</div>
+      <div class="use-arrows">
+        <div class="use"><span class="pill-l">use 1</span><b>training</b><small>pretraining data and auxiliary supervision &middot; RQ1 and RQ2</small></div>
+        <div class="use alt"><span class="pill-l">use 2</span><b>explainability</b><small>known reference to evaluate explanations &middot; complementary use</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pipe-base" data-transition="none">
+  <div class="canvas">
+    <div class="kicker">Pipeline &middot; the general idea</div>
+    <h2>From a sampled equation to a forecast</h2>
+    <div class="zwrap">
+      <canvas class="anim" data-draw="pipeline" data-stage="base" data-w="1200" data-h="430"></canvas>
+      <div class="zsrc A" style="left:2px;top:220px;width:200px;height:120px"></div><div class="zsrc C" style="left:490px;top:220px;width:230px;height:120px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10. Multivariate generation -->
+<section id="multivariado" data-transition="none">
+  <div class="canvas">
+    <div class="kicker">Pipeline &middot; multivariate generation</div>
+    <h2>KernelSynth and equations in the same system</h2>
+    <canvas class="anim" data-draw="multivariado" data-w="1200" data-h="470"></canvas>
+    <span class="fragment ks-frag" data-fragment-index="1"></span>
+    <span class="fragment ks-frag" data-fragment-index="2"></span>
+  </div>
+</section>
+
+<!-- Back to the overview (already built), then zoom into the sampled equation -->
+<section id="pipe-base-volta" data-transition="none">
+  <div class="canvas">
+    <div class="kicker">Pipeline &middot; the general idea</div>
+    <h2>From a sampled equation to a forecast</h2>
+    <div class="zwrap">
+      <canvas class="anim" data-draw="pipeline" data-stage="base" data-built="1" data-w="1200" data-h="430"></canvas>
+      <div class="zsrc A" style="left:2px;top:220px;width:200px;height:120px"></div><div class="zsrc C" style="left:490px;top:220px;width:230px;height:120px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. Pipeline: sampling the equation -->
+<section id="arvore" data-transition="none">
+  <div class="canvas">
+    <div class="kicker">Pipeline &middot; zoom into sampling an equation</div>
+    <h2>Each channel starts with a sampled equation</h2>
+    <canvas class="anim" data-draw="arvore" data-w="1200" data-h="500"></canvas>
+    <span class="fragment ks-frag" data-fragment-index="1"></span>
+    <span class="fragment ks-frag" data-fragment-index="2"></span>
+    <span class="fragment ks-frag" data-fragment-index="3"></span>
+  </div>
+</section>
+
+<!-- 8. Sampling and executing is not enough -->
+<section id="explosao" data-transition="none">
+  <div class="canvas">
+    <div class="kicker">Pipeline &middot; the problem when executing</div>
+    <h2>Sampling and executing is not enough</h2>
+    <canvas style="margin-top:-34px" class="anim" data-draw="explosao" data-w="1200" data-h="400"></canvas>
+    <span class="fragment ks-frag" data-fragment-index="1"></span>
+    <div class="box ours fragment" data-fragment-index="2" style="font-size:0.56em;line-height:1.4;margin-top:4px">
+      Without control, <b>52.24%</b> of the sampled trajectories exploded by step 384 (5,000 tested).
+      Methods we used to prevent this: <b>Shao&ndash;Wu</b> (Shao and Wu, 2007), <b>Jacobian contraction</b>
+      (Tran, R&uuml;ffer and Kellett, 2019) and the stationary parametrization of <b>Heaps</b> (Heaps, 2023).
+    </div>
+    <div class="why fragment" data-fragment-index="3" style="margin-top:8px;font-size:0.46em;line-height:1.35">
+      <b>We are not the only ones:</b> in the FIM-SDE synthetic data generation, the equation rejection rate
+      (trajectory with NaN/Inf or |x| &gt; 100) is <b>50% in 1D, 78% in 2D and 92% in 3D</b>
+      (Seifner et al., NeurIPS 2025, Appendix C.6, p. 20).
+    </div>
+  </div>
+</section>
+
+<section id="pipe-estab" data-transition="none">
+  <div class="canvas">
+    <div class="kicker">Pipeline &middot; first problem</div>
+    <h2>Enter stability control</h2>
+    <div class="zwrap">
+      <canvas class="anim" data-draw="pipeline" data-stage="estab" data-w="1200" data-h="430"></canvas>
+      <div class="zsrc A" style="left:2px;top:220px;width:200px;height:120px"></div><div class="zsrc B" style="left:250px;top:220px;width:190px;height:120px"></div><div class="zsrc C" style="left:490px;top:220px;width:230px;height:120px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 9. Stability control -->
+<section id="estabilidade" data-transition="none">
+  <div class="canvas">
+    <div class="kicker">Pipeline &middot; stability control</div>
+    <h2>Three methods to control stability</h2>
+    <canvas class="anim" data-draw="estabilidade" data-w="1200" data-h="160"></canvas>
+    <div class="row stab-cards fragment" data-fragment-index="1">
+      <div class="box"><b>Shao&ndash;Wu</b><br>the total influence of the past stays below 1, so the past gradually fades</div>
+      <div class="box"><b>Jacobian contraction</b><br>the state stays in a bounded region, and nearby trajectories get closer</div>
+      <div class="box"><b>Heaps</b><br>the coefficients are built in a way that only produces stationary models</div>
+    </div>
+    <div class="why fragment" data-fragment-index="2" style="margin-top:12px">
+      Stability control <b>completely eliminated explosions</b> in our tests.
+    </div>
+  </div>
+</section>
+
+<section id="pipe-gerar" data-transition="none">
+  <div class="canvas">
+    <div class="kicker">Pipeline &middot; several channels</div>
+    <h2>Generating series with several channels</h2>
+    <div class="zwrap">
+      <canvas class="anim" data-draw="pipeline" data-stage="gerar" data-w="1200" data-h="430"></canvas>
+      <div class="zsrc B" style="left:250px;top:220px;width:190px;height:120px"></div><div class="zsrc C" style="left:490px;top:220px;width:230px;height:120px"></div>
+    </div>
+  </div>
+</section>
+
+<section id="pipe-sup" data-transition="none">
+  <div class="canvas">
+    <div class="kicker">Pipeline &middot; second problem</div>
+    <h2>The equation can also be a target</h2>
+    <div class="zwrap">
+      <canvas class="anim" data-draw="pipeline" data-stage="sup" data-w="1200" data-h="430"></canvas>
+      <div class="zsrc C" style="left:490px;top:220px;width:230px;height:120px"></div><div class="zsrc Q" style="left:250px;top:50px;width:470px;height:110px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 12. Auxiliary supervision: canonical form -->
+<section id="canonica" data-transition="none">
+  <div class="canvas">
+    <div class="kicker">Pipeline &middot; the equation's other path</div>
+    <h2>The equation needs a unique form</h2>
+    <canvas class="anim" data-draw="canonica" data-w="1200" data-h="470"></canvas>
+    <span class="fragment ks-frag" data-fragment-index="1"></span>
+    <span class="fragment ks-frag" data-fragment-index="2"></span>
+  </div>
+</section>
+
+<section id="pipe-canon" data-transition="none">
+  <div class="canvas">
+    <div class="kicker">Pipeline &middot; third problem</div>
+    <h2>Computing the canonical form is iterative</h2>
+    <div class="zwrap">
+      <canvas class="anim" data-draw="pipeline" data-stage="canon" data-w="1200" data-h="430"></canvas>
+      <div class="zsrc Q" style="left:250px;top:50px;width:470px;height:110px"></div>
+    </div>
+  </div>
+</section>
+
+<section id="pipe-teacher" data-transition="none">
+  <div class="canvas">
+    <div class="kicker">Pipeline &middot; enter the teacher</div>
+    <h2>An encoder instead of the iterative step</h2>
+    <div class="zwrap">
+      <canvas class="anim" data-draw="pipeline" data-stage="teacher" data-w="1200" data-h="430"></canvas>
+      <div class="zsrc T" style="left:250px;top:0px;width:948px;height:160px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 13. Teacher and auxiliary head -->
+<section id="teacher" data-transition="none">
+  <div class="canvas">
+    <div class="kicker">Pipeline &middot; auxiliary supervision</div>
+    <h2>Teacher: from the equation's structure to a vector</h2>
+    <canvas class="anim" data-draw="teacher" data-w="1200" data-h="380"></canvas>
+    <span class="fragment ks-frag" data-fragment-index="1"></span>
+    <span class="fragment ks-frag" data-fragment-index="2"></span>
+    <div class="box fragment" data-fragment-index="3" style="font-size:0.54em;line-height:1.4;margin-top:6px">
+      In the test, the teacher exactly recovered the structure of <b>96.24%</b> of the equations. But it <b>receives the equation as input</b>:
+      this is different from discovering the equation by looking only at the series.
+    </div>
+  </div>
+</section>
+
+<!-- (frontend: switch to the studio tab) -->
+
+<!-- 14. Evaluation: two studies -->
+<section id="estudos">
+  <div class="canvas">
+    <div class="kicker">Evaluation &middot; RQ1 and RQ2</div>
+    <h2>Two evaluation methodologies</h2>
+    <div class="row" style="gap:24px;margin-top:6px">
+      <div class="study fragment" data-fragment-index="1">
+        <div class="study-h"><span>Study A</span>same number of updates</div>
+        <canvas class="anim" data-draw="estudoA" data-w="540" data-h="150"></canvas>
+        <p>The models perform the <b>same number of updates</b>, with the same batch and the same optimizer. Each generator supplies its own data.</p>
+        <p class="q">With the same number of updates, which data teaches more?</p>
+      </div>
+      <div class="study fragment" data-fragment-index="2">
+        <div class="study-h"><span>Study B</span>same machine time</div>
+        <canvas class="anim" data-draw="estudoB" data-w="540" data-h="150"></canvas>
+        <p><b>Ten hours on the same machine</b>, including the time to generate and deliver data during training. Waiting for data: <b>71.0 min</b> (LMC-Synth) versus <b>3.8 min</b> (OURS).</p>
+        <p class="q">With the same time, what can each pipeline deliver?</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 15. Forecasting results -->
+<section id="resultados">
+  <div class="canvas">
+    <div class="kicker">Results &middot; zero-shot forecasting</div>
+    <h2>Relative MAE on five real datasets</h2>
+    <table class="res rt">
+      <colgroup><col style="width:13%"><col style="width:17%"><col style="width:13%"><col span="5"></colgroup>
+      <thead>
+        <tr class="grp"><th colspan="3">Configuration</th><th class="dv" colspan="5">Relative MAE &darr; &middot; zero-shot</th></tr>
+        <tr><th>Study</th><th>Training prior</th><th>Aux. superv.</th><th class="n dv">Ibirapuera</th><th class="n">Bahia</th><th class="n">ETTh1</th><th class="n">ETTh2</th><th class="n">Weather</th></tr>
+      </thead>
+      <tbody>
+        <tr class="lmc"><td class="st" rowspan="4"><b>A</b><small>same number<br>of updates</small></td><td class="pr">LMC-Synth</td><td class="ax">&mdash;</td><td class="n dv">1.0175</td><td class="n">1.2390</td><td class="n">1.0801</td><td class="n">1.0398</td><td class="n">1.0408</td></tr>
+        <tr class="ours1"><td class="pr">OURS</td><td class="ax">&mdash;</td><td class="n dv b1">0.9265</td><td class="n b1">1.1417</td><td class="n b1">0.9752</td><td class="n b1">0.9522</td><td class="n b1">0.9645</td></tr>
+        <tr class="ln"><td class="pr">OURS-low-noise</td><td class="ax">&mdash;</td><td class="n dv">0.8882</td><td class="n">1.1510</td><td class="n">0.9778</td><td class="n">0.9402</td><td class="n">0.9252</td></tr>
+        <tr class="aux"><td class="pr">OURS-low-noise</td><td class="ax">yes</td><td class="n dv b0 b2">0.8645</td><td class="n b0 b2">1.1278</td><td class="n b0 b2">0.9742</td><td class="n b0 b2">0.9259</td><td class="n b0 b2">0.9243</td></tr>
+      </tbody>
+      <tbody>
+        <tr class="lmc"><td class="st" rowspan="4"><b>B</b><small>same 10 h<br>of machine time</small></td><td class="pr">LMC-Synth</td><td class="ax">&mdash;</td><td class="n dv">0.9584</td><td class="n">1.1800</td><td class="n">1.0246</td><td class="n">0.9852</td><td class="n">1.0222</td></tr>
+        <tr class="ours1"><td class="pr">OURS</td><td class="ax">&mdash;</td><td class="n dv b1">0.9364</td><td class="n b1">1.1529</td><td class="n b1">0.9846</td><td class="n b1">0.9656</td><td class="n b1">0.9753</td></tr>
+        <tr class="ln"><td class="pr">OURS-low-noise</td><td class="ax">&mdash;</td><td class="n dv">0.9025</td><td class="n b0 b2">1.1315</td><td class="n">0.9770</td><td class="n b0 b2">0.9380</td><td class="n">0.9380</td></tr>
+        <tr class="aux"><td class="pr">OURS-low-noise</td><td class="ax">yes</td><td class="n dv b0 b2">0.8744</td><td class="n">1.1487</td><td class="n b0 b2">0.9720</td><td class="n b0 b2">0.9380</td><td class="n b0 b2">0.9170</td></tr>
+      </tbody>
+    </table>
+    <div class="res-note">Below 1 = better than repeating the last 24 h. Lower is better; <span class="bn0">bold = best in the study.</span><span class="bn1">bold = better of LMC-Synth and OURS.</span><span class="bn2">bold = better with or without auxiliary supervision.</span></div>
+    <span class="fragment ks-frag f-ours" data-fragment-index="1"></span>
+    <span class="fragment ks-frag f-aux" data-fragment-index="2"></span>
+    <div class="res-ans">
+      <div class="ra fragment" data-fragment-index="1"><div class="rq-id">RQ1</div><div><b>Yes, in these tests.</b> With explicit direct dependencies, OURS had lower error than LMC-Synth on all five datasets: <span style="white-space:nowrap"><b>7&ndash;10%</b></span> in Study A and <span style="white-space:nowrap"><b>2.0&ndash;4.6%</b></span> in B.</div></div>
+      <div class="ra fragment" data-fragment-index="2"><div class="rq-id">RQ2</div><div><b>A little.</b> Supervision with the equations reduced the error by <span style="white-space:nowrap"><b>0.1&ndash;2.7%</b></span> in Study A. In B the effect was mixed: the teacher left <b>11% fewer updates</b>.</div></div>
+      <div class="ra warn fragment" data-fragment-index="3"><div class="rq-id">&ne;</div><div><b>Forecasting better is not recovering the structure:</b> exact top-1 skeleton in only <b>6.9%</b> of new synthetic cases.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 16. Explainability: frozen model -->
+<section id="xai-res">
+  <div class="canvas">
+    <div class="kicker">Complementary use &middot; explainability</div>
+    <h2>Gradient vs gradient &times; input</h2>
+    <div class="small" style="margin-bottom:10px;font-size:0.5em;line-height:1.4">Public Chronos-2 (amazon/chronos-2), <b>frozen</b>, no training. We write the equation first and
+      count how many true direct parents appear among the k most attributed inputs.</div>
+    <table class="res xt">
+      <thead><tr><th>Scenario</th><th>Target equation</th><th>k</th><th>Gradient</th><th>Gradient &times; input</th></tr></thead>
+      <tbody>
+        <tr><td>Univariate, consecutive lags</td><td>X<sub>t</sub> = 0.035 (X<sub>t&minus;1</sub> + &hellip; + X<sub>t&minus;7</sub>) + &epsilon;</td><td>7</td><td><b>3.06</b></td><td>2.13</td></tr>
+        <tr><td>Univariate, sparse lags</td><td>X<sub>t</sub> = 0.035 &Sigma; X<sub>t&minus;&ell;</sub>, &ell; &isin; {1, 3, 6, 9, 11, 13, 16}</td><td>7</td><td><b>1.85</b></td><td>1.23</td></tr>
+        <tr><td>Multivariate, cross-channel</td><td>Y<sub>t</sub> = 0.45 A<sub>t&minus;1</sub> &minus; 0.35 B<sub>t&minus;4</sub> + &epsilon;</td><td>2</td><td><b>0.13</b></td><td>0.02</td></tr>
+        <tr><td>Multivariate, own + cross-channel</td><td>Y<sub>t</sub> = 0.42 A<sub>t&minus;3</sub> + 0.12 Y<sub>t&minus;1</sub> + &epsilon;</td><td>2</td><td><b>0.40</b></td><td>0.31</td></tr>
+      </tbody>
+    </table>
+    <div class="row" style="gap:20px;margin-top:16px">
+      <div class="box fragment" data-fragment-index="1" style="flex:1;font-size:0.54em;line-height:1.4">
+        <b>The generator separates the methods.</b> The gradient recovered more parents in all four scenarios, but recovery was limited,
+        especially across channels.
+      </div>
+      <div class="box ours fragment" data-fragment-index="2" style="flex:1;font-size:0.54em;line-height:1.4">
+        <b>What this does not prove:</b> agreeing with the equation measures the recovery of the generating dependencies, not that the explanation
+        perfectly represents the model's inner workings.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 17. What we built and the answers -->
+<section id="conclusao">
+  <div class="canvas">
+    <div class="kicker">Conclusion</div>
+    <h2>The generator delivers series and keeps equations</h2>
+    <canvas class="anim" data-draw="conclusao" data-w="1200" data-h="150"></canvas>
+    <div class="row" style="gap:20px;margin-top:10px">
+      <div class="rq ans fragment" data-fragment-index="1">
+        <div class="rq-id">RQ1</div>
+        <div><b>Yes, in the evaluated configurations.</b> Pretraining on our series gave lower error than LMC-Synth on all five datasets, in both studies.</div>
+      </div>
+      <div class="rq ans fragment" data-fragment-index="2">
+        <div class="rq-id">RQ2</div>
+        <div><b>It helped a little.</b> Small gain with equal exposure, mixed effect with the same time; and the model did not learn to recover the structure.</div>
+      </div>
+    </div>
+    <div class="small fragment" data-fragment-index="2" style="margin-top:12px;font-size:0.5em">One run per configuration, without uncertainty intervals.</div>
+  </div>
+</section>
+
+<!-- 18. Possibilities: one slide each -->
+<section id="fut-curriculum">
+  <div class="canvas">
+    <div class="kicker">What this tool opens up &middot; 1 of 5</div>
+    <h2>Curriculum learning</h2>
+    <canvas class="anim fut-big" data-draw="futCurriculum" data-w="884" data-h="312" data-scale="2.6"></canvas>
+    <div class="box fut-text">Control the <b>difficulty of the mechanisms</b> during training: start with simple equations and gradually increase the complexity.</div>
+  </div>
+</section>
+
+<section id="fut-simbolica">
+  <div class="canvas">
+    <div class="kicker">What this tool opens up &middot; 2 of 5</div>
+    <h2>Symbolic recovery</h2>
+    <canvas class="anim fut-big" data-draw="futSimbolica" data-w="1000" data-h="312"></canvas>
+    <span class="fragment ks-frag" data-fragment-index="1"></span>
+    <div class="box fut-text">Today the vector predicted by the auxiliary head is <b>only a training target</b>. Passing it through the
+      <b>teacher's decoder</b> would turn it into an <b>explicit equation</b>, read from the series alone. Since the generator
+      <b>kept the true equation</b>, we can check whether the model recovered the right terms, lags and channels.</div>
+  </div>
+</section>
+
+<section id="fut-xai">
+  <div class="canvas">
+    <div class="kicker">What this tool opens up &middot; 3 of 5</div>
+    <h2>Extended explainability</h2>
+    <canvas class="anim fut-big" data-draw="futXai" data-w="884" data-h="312" data-scale="2.6"></canvas>
+    <div class="box fut-text">Evaluate explanations with <b>more complex mechanisms</b>, <b>longer horizons</b> and <b>indirect dependencies</b>.</div>
+  </div>
+</section>
+
+<section id="fut-regime">
+  <div class="canvas">
+    <div class="kicker">What this tool opens up &middot; 4 of 5</div>
+    <h2>Regime switching</h2>
+    <canvas class="anim fut-big" data-draw="futRegime" data-w="1000" data-h="300"></canvas>
+    <span class="fragment ks-frag" data-fragment-index="1"></span>
+    <div class="box fut-text">Introduce <b>controlled changes in the generating equations</b>: a channel switches between equations
+      following a logical rule. Since we know <b>both equations and when each one is active</b>, we can evaluate whether the model
+      <b>adapts to regimes it has never seen</b>, and whether explanations follow the change.</div>
+  </div>
+</section>
+
+<section id="fut-patch">
+  <div class="canvas">
+    <div class="kicker">What this tool opens up &middot; 5 of 5</div>
+    <h2>Adaptive patching</h2>
+    <canvas class="anim fut-big" data-draw="futPatch" data-w="1000" data-h="300"></canvas>
+    <span class="fragment ks-frag" data-fragment-index="1"></span>
+    <div class="box fut-text">Chronos-2 encodes the series in <b>16-step patches</b>: several steps enter the same token together,
+      which can make it harder to locate each dependency precisely. Since we <b>know the dependencies</b>, we can train the network
+      to decide <b>which patches to break into smaller patches</b>, gaining resolution only where it matters and, hopefully, forecasting better.</div>
+  </div>
+</section>
+
+<!-- 19. Final idea -->
+<section id="futuro">
+  <div class="canvas">
+    <div class="kicker">What this tool opens up</div>
+    <h2>The idea to take away</h2>
+    <div class="box ours final-idea">
+      Not just a synthetic data configuration: a way to <b>build and vary problems in which we know the generating relationships</b>,
+      to investigate both how to train the models and how to evaluate the explanations we get from them.
+      <div class="fi-gain">And the gain is not only <b>computational efficiency</b> (far less time waiting for data):
+      it can also improve <b>forecasting performance</b>, as OURS had lower error than LMC-Synth on all five real datasets.</div>
+    </div>
+    <div class="thanks fragment" data-fragment-index="1">Thank you! &nbsp;<span>mateuswiteck.github.io/tsfmxai</span></div>
+  </div>
+</section>
+
+<!-- Keychain: reminder to hand the keychains to the committee -->
+<section id="chaveiro">
+  <div class="canvas kc-slide">
+    <div class="kicker">Before the questions</div>
+    <h2>A small souvenir for the committee</h2>
+    <svg class="kc-art" width="360" height="330" viewBox="0 0 360 330">
+      <circle cx="180" cy="62" r="40" fill="none" stroke="var(--muted)" stroke-width="9"/>
+      <rect x="168" y="96" width="24" height="30" rx="6" fill="var(--muted)"/>
+      <g class="kc-tag">
+        <rect x="70" y="122" width="220" height="190" rx="34" fill="var(--ours-soft)" stroke="var(--ours)" stroke-width="5"/>
+        <circle cx="180" cy="150" r="10" fill="#fff" stroke="var(--ours)" stroke-width="4"/>
+        <path d="M100 250 C120 215 135 285 155 245 S 190 200 205 240 S 240 270 260 220" fill="none" stroke="var(--ours)" stroke-width="5" stroke-linecap="round"/>
+        <text x="180" y="208" text-anchor="middle" font-size="30" font-weight="800" fill="var(--ours)">TSFMXAI</text>
+      </g>
+    </svg>
+    <div class="kc-note">Thank you for being part of this work.</div>
+  </div>
+</section>
+
+<!-- Questions -->
+<section id="perguntas">
+  <div class="canvas q-slide">
+    <div class="q-mark">?</div>
+    <h1>Questions?</h1>
+    <div class="q-who">Mateus Witeck &nbsp;&middot;&nbsp; <span>mateuswiteck.github.io/tsfmxai</span></div>
+  </div>
+</section>
+
+</div>
+</div>
+
+<script src="../slides/vendor/reveal/reveal.js"></script>
+<script src="../slides/data/kernelsynth_demo.js"></script>
+<script src="../slides/data/lmc_demo.js"></script>
+<script src="../slides/js/charts.js"></script>
+<script src="../slides/js/zoom_common.js"></script>
+<script src="../slides/js/lmc_synth.js"></script>
+<script>
+  Reveal.initialize({
+    width: 1280,
+    height: 720,
+    margin: 0.04,
+    center: false,
+    hash: true,
+    slideNumber: "c/t",
+    transition: "fade",
+    transitionSpeed: "default",
+    controls: true,
+    progress: true,
+    pdfMaxPagesPerSlide: 1,
+    pdfSeparateFragments: false,
+  });
+</script>
+<script src="js/demo_anim.js"></script>
+<script src="js/demo_zoom.js"></script>
+</body>
+</html>

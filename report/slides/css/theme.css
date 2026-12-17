@@ -73,7 +73,7 @@ html, body { background: var(--bg); }
 /* Cover */
 .cover { position: relative; width: 1200px; height: 640px; }
 .cover canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.9; }
-.cover .text { position: absolute; left: 20px; top: 120px; width: 940px; }
+.cover .text { position: absolute; left: 20px; top: 60px; width: 940px; }
 .cover h1 { font-size: 1.75em; line-height: 1.15; margin-bottom: 0.9em; }
 .cover .name { font-size: 1.15em; font-weight: 650; margin-bottom: 0.25em; }
 .cover .advisors { font-size: 0.68em; color: var(--muted); line-height: 1.5; }

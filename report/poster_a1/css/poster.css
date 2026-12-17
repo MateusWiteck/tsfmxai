@@ -1,0 +1,138 @@
+/* A1 portrait poster: 594 x 841 mm = 2245 x 3179 CSS px (96 px per inch).
+ * Colors and shared components (.box, .rq, .use, .study, table.rt/.xt) come from ../slides/css/theme.css
+ * and ../demo_video/css/demo.css; sizes below are in CSS px (1 px = 0.265 mm on paper). */
+
+@page { size: 594mm 841mm; margin: 0; }
+html, body { margin: 0; padding: 0; background: var(--bg); }
+html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+.poster-page {
+  box-sizing: border-box; width: 2245px; height: 3179px; overflow: hidden;
+  padding: 0 44px 40px; font-size: 40px; display: flex; flex-direction: column;
+}
+.poster-page * { box-sizing: border-box; }
+
+/* every canvas fills its container; the drawing keeps its aspect ratio */
+.poster-page canvas.anim, .poster-page .zoom canvas.zc { display: block; width: 100% !important; height: auto !important; }
+
+/* ---------------------------------------------------------------- header */
+.ph { margin: 0 -44px; padding: 34px 44px 26px; background: var(--ink); color: #fff; }
+.reveal .ph h1 { color: #fff; font-size: 54px; line-height: 1.1; letter-spacing: -0.015em; margin-bottom: 16px; }
+.ph-row { display: flex; align-items: center; justify-content: space-between; gap: 40px; }
+.ph-name { font-size: 36px; font-weight: 700; margin-right: 28px; }
+.ph-adv { font-size: 26px; color: #c9cedb; }
+.ph-adv b { color: #fff; font-weight: 650; }
+.ph-link { flex: none; font-size: 28px; font-weight: 700; border: 3px solid #fff; border-radius: 12px; padding: 10px 22px; }
+
+/* ---------------------------------------------------------------- columns */
+.cols { flex: 1; display: grid; grid-template-columns: 1fr 1fr 1.12fr; gap: 32px; min-height: 0; margin-top: 20px; }
+.col { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; overflow: hidden; }
+.band {
+  background: var(--accent); color: #fff; font-size: 27px; font-weight: 750; letter-spacing: 0.1em; text-transform: uppercase;
+  border-radius: 10px; padding: 9px 20px;
+}
+.panel { background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 12px 16px 14px; }
+.reveal .panel h2 { font-size: 27px; margin: 0 0 8px; display: flex; align-items: center; gap: 12px; }
+.reveal .panel h3 { font-size: 24px; color: var(--ink); font-weight: 700; margin: 0 0 6px; }
+.reveal .panel h3 .cite { font-size: 18px; font-weight: 400; color: var(--muted); margin-left: 8px; }
+.reveal .panel .kicker { font-size: 17px; margin-bottom: 2px; }
+.panel h2 .n {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 50%;
+  background: var(--ours); color: #fff; font-size: 24px;
+}
+.panel .sub { border-top: 2px dashed var(--line); margin-top: 12px; padding-top: 10px; }
+.panel .txt { font-size: 21px; line-height: 1.36; margin-top: 8px; padding: 10px 14px; }
+.panel .cap { font-size: 19px; color: var(--muted); line-height: 1.35; }
+.panel .cap.lead { margin: 0 0 8px; }
+.panel .cap.after { margin-top: 8px; color: var(--ink); }
+
+/* LMC-Synth overview (lmc_synth.js): only the drawing */
+.poster-page .zoom { width: 100%; }
+.poster-page .zoom .narr, .poster-page .zoom .foot { display: none; }
+
+/* stability cards */
+.row.stab { gap: 10px; margin-top: 6px; }
+.row.stab .box { flex: 1; font-size: 18px; line-height: 1.32; padding: 8px 10px; }
+
+/* research questions */
+.poster-page .rq-grid { gap: 12px; margin-top: 4px; }
+.poster-page .rq { font-size: 21px; padding: 12px 14px; gap: 12px; }
+.poster-page .rq-id { padding: 8px 10px; }
+.poster-page .uses { margin-top: 16px; }
+.poster-page .src-eq { font-size: 21px; padding: 14px 14px; margin-right: 46px; }
+.poster-page .src-eq::after { right: -46px; width: 46px; }
+.poster-page .use-arrows { gap: 10px; }
+.poster-page .use { font-size: 21px; padding: 8px 14px; }
+
+/* studies, side by side */
+.row.studies { gap: 12px; }
+.poster-page .study { flex: 1; min-width: 0; padding: 10px 12px; }
+.poster-page .study-h { font-size: 19px; }
+.poster-page .study-h span { padding: 2px 8px; margin-right: 8px; }
+.poster-page .study p { font-size: 17px; line-height: 1.34; margin-top: 4px; }
+
+/* tables */
+.poster-page table.rt { font-size: 18px; width: 100%; }
+.poster-page table.rt th, .poster-page table.rt td { padding: 2px 6px; white-space: nowrap; }
+.poster-page table.rt td.st b { font-size: 1.4em; }
+.poster-page table.xt { font-size: 16px; width: 100%; }
+.poster-page table.xt td, .poster-page table.xt th { padding: 3px 6px; }
+.poster-page .res-note { font-size: 16px; }
+.poster-page .answers { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.poster-page .answers .ra {
+  display: flex; gap: 12px; align-items: center; border: 2px solid var(--accent); border-radius: 12px; background: #fff;
+  padding: 7px 12px; font-size: 18px; line-height: 1.32;
+}
+.poster-page .answers .ra .rq-id { padding: 5px 8px; font-size: 19px; }
+.poster-page .answers .ra.warn { border-color: var(--ours); background: var(--ours-soft); }
+.poster-page .answers .ra.warn .rq-id { background: var(--ours); }
+.row.pair { gap: 10px; }
+.row.pair .box { flex: 1; font-size: 16px; line-height: 1.32; padding: 7px 10px; }
+
+/* ---------------------------------------------------------------- bottom band */
+.fut { margin-top: 18px; }
+.band.wide { margin-bottom: 14px; }
+.fut-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; }
+.fut-c { background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; }
+.reveal .fut-c h3 { font-size: 24px; color: var(--ink); font-weight: 750; margin: 0 0 6px; }
+.fut-c canvas.anim { margin: auto 0; }
+.fut-c p { font-size: 18px; line-height: 1.36; margin: 8px 0 0; }
+.final {
+  margin-top: 16px; display: flex; align-items: center; gap: 30px; border: 2px solid var(--ours); background: var(--ours-soft);
+  border-radius: 14px; padding: 12px 24px;
+}
+.final canvas.anim { flex: none; width: 760px !important; }
+.final-t { font-size: 25px; line-height: 1.42; }
+
+/* column 3 is the tightest: its two diagrams have spare whitespace and are drawn a little narrower */
+.poster-page canvas.anim.narrow { width: 90% !important; margin: 0 auto; }
+
+/* ---------------------------------------------------------------- banner color scheme
+ * Same palette as ../banner (navy-teal bars, light-teal title area, white page). Only the poster frame and
+ * the highlighted boxes change; the diagrams keep the deck colors. */
+.poster-page {
+  --bn-ink: #172b37; --bn-bar: #16394a; --bn-bar2: #16475a; --bn-soft: #e5f1f2; --bn-soft2: #f4f8f9; --bn-line: #d0e7e8;
+  background: #fff;
+}
+html, body { background: #fff; }
+
+.ph { background: var(--bn-soft); color: var(--bn-ink); border-bottom: 6px solid var(--bn-bar); }
+.reveal .ph h1 { color: var(--bn-ink); }
+.ph-name { color: var(--bn-bar2); }
+.ph-adv { color: #3d5562; }
+.ph-adv b { color: var(--bn-ink); }
+.ph-link { color: #fff; background: var(--bn-bar); border-color: var(--bn-bar); }
+
+.band { background: var(--bn-bar); text-align: center; text-transform: none; letter-spacing: 0.01em; font-size: 29px; padding: 6px 20px; }
+.panel, .fut-c { border-color: var(--bn-line); }
+.panel h2 .n { background: var(--bn-bar2); }
+.panel .sub { border-top-color: var(--bn-line); }
+
+/* highlighted boxes: light teal instead of orange, dark text */
+.poster-page .box.ours, .poster-page .answers .ra.warn, .poster-page .src-eq {
+  background: var(--bn-soft); border-color: var(--bn-bar2); color: var(--bn-ink);
+}
+.poster-page .box.ours b { color: var(--bn-bar); }
+.poster-page .answers .ra.warn .rq-id { background: var(--bn-bar2); }
+.poster-page .src-eq::after, .poster-page .use-arrows, .poster-page .use::before { border-color: var(--bn-bar2); }
+.final { background: var(--bn-soft); border-color: var(--bn-bar); }
