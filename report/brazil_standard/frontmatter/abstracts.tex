@@ -17,7 +17,9 @@ passadas. Em uma comparação exploratória sob a mesma configuração
 experimental e exposição igualada (Estudo~A), a configuração com 90\%
 de Heaps entre os canais autorregressivos sem dependências externas, ruído
 reduzido e supervisão auxiliar balanceada reduziu em 9 a 15\% a
-média geométrica do erro absoluto médio (MAE) por canal em relação ao
+média geométrica do erro absoluto médio (MAE) relativo por canal,
+calculado em relação à previsão sazonal que repete as últimas 24 h,
+em comparação com o
 LMC-Synth, um gerador de séries temporais com dependências entre variáveis
 usado como referência, em cinco conjuntos de dados reais. As equações do gerador
 também servem como referência para avaliar métodos de explicabilidade
@@ -51,8 +53,9 @@ the structure relating those values to past observations. In an exploratory
 comparison under the same experimental configuration and matched exposure
 (Study~A), the configuration with a 90\% Heaps share among autoregressive
 channels without external dependencies, reduced noise, and balanced
-auxiliary supervision reduced the geometric mean of channel-level mean
-absolute errors (MAE) by 9 to 15\% relative to LMC-Synth, a time-series
+auxiliary supervision reduced the geometric mean of channel-level relative mean
+absolute errors (MAE), calculated relative to a seasonal forecast that repeats
+the preceding 24 hours, by 9 to 15\% compared with LMC-Synth, a time-series
 generator with dependencies across variables used as a baseline, across
 five real-world datasets. The generator's equations also serve as references
 for evaluating post-hoc explainability methods. Using a pretrained

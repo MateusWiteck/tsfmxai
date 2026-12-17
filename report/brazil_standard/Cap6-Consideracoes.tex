@@ -21,7 +21,7 @@ remained above the seasonal baseline.
 \textbf{RQ2. Does using the generating equations as auxiliary
 supervision help the model forecast better?}
 On the low-noise corpus with a 90\% Heaps share among self-only channels,
-Our method with balanced auxiliary supervision reduced MAE by 0.1--2.7\% relative
+Our method with balanced auxiliary supervision reduced the geometric mean of channel-level relative MAE by 0.1--2.7\% relative
 to its control in Study~A. Under the ten-hour Study~B budget, its effect
 was mixed across datasets, and serial teacher-target computation left it
 with 11\% fewer updates. The forecasting benefit therefore depended on the
@@ -91,3 +91,11 @@ Future work could investigate the following directions:
 \item \textbf{Adaptation to changing dynamics:} introduce controlled changes in generating equations to evaluate model adaptation to previously unseen temporal regimes.
 \item \textbf{Adaptive patching:} use known temporal dependencies to investigate whether higher temporal resolution in relevant history segments improves forecasting or reduces computational cost.
 \end{itemize}
+\section{DECLARAÇÃO DE USO DE INTELIGÊNCIA ARTIFICIAL GENERATIVA}
+Declaramos a utilização de ferramentas de Inteligência Artificial Generativa,
+especificamente ChatGPT (OpenAI) e Claude (Anthropic), exclusivamente como apoio
+à correção gramatical, ao aprimoramento da redação e à reformulação de trechos
+previamente elaborados pelos autores. As ferramentas não foram utilizadas para
+a produção de resultados, análises ou conclusões científicas. Os autores
+revisaram e validaram integralmente o conteúdo final e assumem total
+responsabilidade por sua correção, originalidade e integridade.

@@ -236,8 +236,8 @@ using the geometric mean of its channels' MAE relative to that channel's
 seasonal-naive MAE. A ratio above one means worse than the seasonal control
 on that dataset's summary. Study B LMC is below one for Ibirapuera but above
 one for Bahia; performance therefore differed between the two datasets. Under the
-same ten machine hours, the AST multiseries generator lowers the geometric mean of the
-per-channel MAE relative to Study~B LMC by 2.3\% on Ibirapuera (4 of 5
+same ten machine hours, the AST multiseries generator lowers the geometric mean of
+channel-level relative MAE relative to Study~B LMC by 2.3\% on Ibirapuera (4 of 5
 channels) and 2.3\% on Bahia (3 of 4). These are point estimates on inspected
 origins; their paired temporal-block intervals have not been computed. With
 the same exposure, the equation head changes the Study~A summary by $-0.9\%$
@@ -323,7 +323,7 @@ uses the same 96-hour context, 96-hour horizon and 24-hour seasonal control;
 the scores are therefore not comparable with the 10-minute benchmark.
 Table~\ref{tab:benchmark-zero-shot} reports each dataset separately. Against
 Study~A LMC, trained with the same exposure, the selected $p=0.50$ checkpoint
-lowers the geometric mean of the per-channel MAE by 9.7\% on ETTh1, 8.4\% on
+lowers the geometric mean of channel-level relative MAE by 9.7\% on ETTh1, 8.4\% on
 ETTh2 and 7.3\% on Weather, with lower error in 7/7, 6/7 and 21/21 channels.
 The five-dataset comparison in Table~\ref{tab:preliminary-selection} supports retaining $p=0.50$ by a small margin. Under equal machine time, the Study~B checkpoint of the AST multiseries
 generator lowers the same summary relative to Study~B LMC by 3.9\% on ETTh1,
@@ -386,7 +386,7 @@ generators; the comparison here is only the shape of each curve.
 Under the same model and update budget, the OURS recipe yielded lower
 error than our adaptation of LMC-Synth: across the five
 real datasets, including the three additional benchmark datasets, the selected
-$p=0.50$ checkpoint lowered the per-channel geometric-mean MAE by 7\% to 10\%
+$p=0.50$ checkpoint lowered the geometric mean of channel-level relative MAE by 7\% to 10\%
 relative to Study~A LMC (Tables~\ref{tab:preliminary-wape-vs-lmc}
 and~\ref{tab:benchmark-zero-shot}). Trajectory reuse offers one possible explanation. Study~A supplied
 about 204 windows per LMC trajectory, compared with roughly 80 in the
@@ -576,8 +576,8 @@ budget), so the change occurs at updates 237,599 (weight~1), 237,658
 \caption[Study A: Low-Noise Forecasting]{Exploratory Study~A forecast results for the low-noise generator,
 without and with balanced auxiliary supervision (the auxiliary arm also has the
 channel index). All arms consumed 7,126,928 windows; the two low-noise arms
-used the same corpus. The MAE change relative to LMC-Synth is the geometric
-mean of per-channel MAE ratios.}
+used the same corpus. The percentage change relative to LMC-Synth is calculated as 100 times
+the ratio of the models' relative-MAE summaries minus 100.}
 \label{tab:low-noise-forecast-contrast}
 \begin{tabular}{lr|rr|rr}\toprule
  & LMC-Synth & \multicolumn{2}{c}{\shortstack{OURS, low noise\\no aux. supervision}} & \multicolumn{2}{c}{\shortstack{OURS, low noise\\+ aux. supervision}} \\
